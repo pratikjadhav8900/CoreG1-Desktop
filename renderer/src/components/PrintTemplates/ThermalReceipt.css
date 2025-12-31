@@ -1,0 +1,162 @@
+/* Thermal Receipt Styles */
+.thermal-receipt {
+    font-family: 'Courier New', monospace;
+    background: white;
+    color: black;
+    padding: 10px;
+    line-height: 1.4;
+}
+
+.thermal-58mm {
+    width: 58mm;
+    font-size: 10px;
+}
+
+.thermal-80mm {
+    width: 80mm;
+    font-size: 11px;
+}
+
+.receipt-header {
+    text-align: center;
+    margin-bottom: 8px;
+}
+
+.receipt-header h1 {
+    font-size: 14px;
+    font-weight: bold;
+    margin: 0 0 4px 0;
+    text-transform: uppercase;
+}
+
+.receipt-header p {
+    margin: 2px 0;
+    font-size: 9px;
+}
+
+.divider {
+    margin: 4px 0;
+    font-size: 8px;
+}
+
+.receipt-info {
+    margin: 8px 0;
+}
+
+.info-row {
+    display: flex;
+    justify-content: space-between;
+    margin: 2px 0;
+    font-size: 9px;
+}
+
+.receipt-items {
+    margin: 8px 0;
+}
+
+.items-header {
+    display: flex;
+    justify-content: space-between;
+    font-weight: bold;
+    font-size: 9px;
+}
+
+.items-header span:first-child {
+    flex: 2;
+}
+
+.items-header span {
+    flex: 1;
+    text-align: right;
+}
+
+.item-row {
+    margin: 4px 0;
+}
+
+.item-name {
+    font-size: 9px;
+    margin-bottom: 2px;
+}
+
+.item-details {
+    display: flex;
+    justify-content: space-between;
+    font-size: 9px;
+}
+
+.item-details span:first-child {
+    flex: 2;
+    text-align: right;
+    padding-right: 10px;
+}
+
+.item-details span:last-child {
+    flex: 1;
+    text-align: right;
+}
+
+.receipt-totals {
+    margin: 8px 0;
+}
+
+.total-row {
+    display: flex;
+    justify-content: space-between;
+    margin: 2px 0;
+    font-size: 9px;
+}
+
+.grand-total {
+    font-weight: bold;
+    font-size: 11px;
+    margin-top: 4px;
+}
+
+.receipt-footer {
+    text-align: center;
+    margin-top: 8px;
+}
+
+.receipt-footer p {
+    margin: 2px 0;
+    font-size: 9px;
+}
+
+.thank-you {
+    font-weight: bold;
+    margin: 6px 0 !important;
+}
+
+.powered-by {
+    font-size: 8px !important;
+    color: #666;
+}
+
+/* Print-specific styles */
+@media print {
+    .thermal-receipt {
+        padding: 0;
+        margin: 0;
+    }
+
+    @page {
+        margin: 0;
+    }
+}
+
+/* Additional styles for 80mm thermal receipt */
+.items-header-80 {
+    display: flex;
+    justify-content: space-between;
+    font-weight: bold;
+    font-size: 10px;
+    padding: 2px 0;
+}
+
+.item-row-80 {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    margin: 3px 0;
+}

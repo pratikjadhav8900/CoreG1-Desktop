@@ -1,0 +1,256 @@
+/* A4 Invoice Styles */
+.a4-invoice {
+    width: 210mm;
+    min-height: 297mm;
+    padding: 20mm;
+    background: white;
+    color: black;
+    font-family: Arial, sans-serif;
+    font-size: 11pt;
+    line-height: 1.4;
+}
+
+/* Header */
+.invoice-header {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    padding-bottom: 15px;
+    border-bottom: 2px solid #333;
+}
+
+.company-info h1 {
+    margin: 0 0 10px 0;
+    font-size: 24pt;
+    color: #333;
+}
+
+.company-info p {
+    margin: 3px 0;
+    font-size: 10pt;
+}
+
+.invoice-title {
+    text-align: right;
+}
+
+.invoice-title h2 {
+    margin: 0 0 15px 0;
+    font-size: 20pt;
+    color: #666;
+}
+
+.invoice-meta p {
+    margin: 5px 0;
+    font-size: 11pt;
+}
+
+/* Customer Section */
+.customer-section {
+    margin: 20px 0;
+    padding: 15px;
+    background: #f5f5f5;
+    border-left: 4px solid #333;
+}
+
+.customer-section h3 {
+    margin: 0 0 10px 0;
+    font-size: 12pt;
+}
+
+.customer-details p {
+    margin: 3px 0;
+}
+
+/* Items Table */
+.items-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+}
+
+.items-table th,
+.items-table td {
+    border: 1px solid #ddd;
+    padding: 8px;
+    text-align: left;
+}
+
+.items-table th {
+    background-color: #333;
+    color: white;
+    font-weight: bold;
+    font-size: 10pt;
+}
+
+.items-table td {
+    font-size: 10pt;
+}
+
+.items-table td:nth-child(5),
+.items-table td:nth-child(6),
+.items-table td:nth-child(7),
+.items-table td:nth-child(8) {
+    text-align: right;
+}
+
+/* Footer Section */
+.invoice-footer {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 20px;
+}
+
+.tax-breakup {
+    flex: 1;
+    margin-right: 20px;
+}
+
+.tax-breakup h4 {
+    margin: 0 0 10px 0;
+    font-size: 11pt;
+}
+
+.tax-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.tax-table th,
+.tax-table td {
+    border: 1px solid #ddd;
+    padding: 6px;
+    text-align: right;
+    font-size: 10pt;
+}
+
+.tax-table th {
+    background-color: #f5f5f5;
+    font-weight: bold;
+}
+
+.totals-section {
+    flex: 1;
+    max-width: 300px;
+}
+
+.total-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px;
+    border-bottom: 1px solid #eee;
+}
+
+.total-row.grand-total {
+    background-color: #333;
+    color: white;
+    font-weight: bold;
+    font-size: 13pt;
+    margin-top: 5px;
+}
+
+/* Terms Section */
+.terms-section {
+    margin: 20px 0;
+    padding: 15px;
+    background: #f9f9f9;
+    border: 1px solid #ddd;
+}
+
+.terms-section h4 {
+    margin: 0 0 10px 0;
+    font-size: 11pt;
+}
+
+.terms-section ol {
+    margin: 0;
+    padding-left: 20px;
+}
+
+.terms-section li {
+    margin: 5px 0;
+    font-size: 9pt;
+}
+
+/* Signature Section */
+.signature-section {
+    display: flex;
+    justify-content: space-between;
+    margin: 30px 0 20px 0;
+}
+
+.signature-box {
+    width: 45%;
+    text-align: center;
+    padding-top: 50px;
+    border-top: 1px solid #333;
+}
+
+.signature-box p {
+    margin: 5px 0;
+    font-size: 10pt;
+}
+
+.signature-box .company-name {
+    font-weight: bold;
+}
+
+/* Bottom Footer */
+.invoice-bottom-footer {
+    text-align: center;
+    margin-top: 20px;
+    padding-top: 15px;
+    border-top: 1px solid #ddd;
+}
+
+.invoice-bottom-footer p {
+    margin: 3px 0;
+    font-size: 9pt;
+    color: #666;
+}
+
+/* Simple Invoice Variant */
+.a4-invoice.simple {
+    padding: 15mm;
+}
+
+.a4-invoice.simple .invoice-header {
+    border-bottom: 1px solid #333;
+}
+
+.a4-invoice.simple .customer-section {
+    background: white;
+    border: 1px solid #ddd;
+    padding: 10px;
+}
+
+.a4-invoice.simple .items-table th {
+    background-color: #666;
+}
+
+.a4-invoice.simple .terms-section {
+    background: white;
+    border: none;
+    padding: 10px 0;
+}
+
+/* Print Styles */
+@media print {
+    .a4-invoice {
+        padding: 10mm;
+    }
+
+    @page {
+        size: A4;
+        margin: 0;
+    }
+
+    .invoice-header,
+    .customer-section,
+    .items-table,
+    .invoice-footer,
+    .terms-section,
+    .signature-section {
+        page-break-inside: avoid;
+    }
+}
