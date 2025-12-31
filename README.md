@@ -1,6 +1,6 @@
-# DAVAW Pharmacy - Modern Desktop Application
+# CoreG1 Pharmacy - Modern Desktop Application
 
-![DAVAW Pharmacy](https://img.shields.io/badge/Version-1.0.0-blue)
+![CoreG1 Pharmacy](https://img.shields.io/badge/Version-1.0.0-blue)
 ![Electron](https://img.shields.io/badge/Electron-28.0-green)
 ![React](https://img.shields.io/badge/React-18.2-blue)
 
@@ -191,8 +191,8 @@ The application uses **SQLite** for data storage:
 To migrate data from the legacy DBF system:
 
 ```bash
-# Step 1: Extract DBF files (using Python script in d:\DAVAW\modernization)
-cd d:\DAVAW\modernization
+# Step 1: Extract DBF files (using Python script in d:\CoreG1-Desktop\modernization)
+cd d:\CoreG1-Desktop\modernization
 python dbf_extractor.py
 
 # Step 2: Run migration to SQLite
@@ -247,11 +247,11 @@ npm run migrate:dbf
 For issues and questions:
 - Check the documentation
 - Review error logs in `%APPDATA%/coreg1-desktop/logs/`
-- Contact: support@davaw.com
+- Contact: support@coreg1.com
 
 ## 📄 License
 
-Proprietary - All Rights Reserved © 2025 DAVAW Pharmacy
+Proprietary - All Rights Reserved © 2025 CoreG1 Pharmacy
 
 ---
 
