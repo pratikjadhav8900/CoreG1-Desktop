@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Settings as SettingsIcon, Save, Building2, Mail, Phone, FileText } from 'lucide-react';
+import { Settings as SettingsIcon, Save, Building2, Mail, Phone, FileText, Key as KeyIcon, CheckCircle, Copy } from 'lucide-react';
 
 export default function Settings() {
   const [settings, setSettings] = useState({
@@ -48,9 +48,53 @@ export default function Settings() {
   });
 
   useEffect(() => {
-    loadSettings();
     loadProfile();
+    loadLicenseInfo();
   }, []);
+
+  // License State
+  const [licenseStatus, setLicenseStatus] = useState(null);
+  const [hardwareID, setHardwareID] = useState('');
+  const [licenseKey, setLicenseKey] = useState('');
+  const [activating, setActivating] = useState(false);
+
+  const loadLicenseInfo = async () => {
+    try {
+        const status = await window.electronAPI.license.check();
+        setLicenseStatus(status);
+        
+        const hwid = await window.electronAPI.license.getHardwareID();
+        setHardwareID(hwid);
+    } catch (error) {
+        console.error('Failed to load license info:', error);
+    }
+  };
+
+  const handleActivate = async () => {
+    if (!licenseKey.trim()) return;
+    
+    setActivating(true);
+    try {
+        const result = await window.electronAPI.license.activate(licenseKey.trim());
+        if (result.success) {
+            alert('License activated successfully!');
+            setLicenseKey('');
+            loadLicenseInfo(); // Refresh status
+        } else {
+            alert('Activation failed: ' + result.message);
+        }
+    } catch (error) {
+        console.error('Activation error:', error);
+        alert('An error occurred during activation');
+    } finally {
+        setActivating(false);
+    }
+  };
+
+  const handleCopyHWID = () => {
+    navigator.clipboard.writeText(hardwareID);
+    alert('Hardware ID copied to clipboard!');
+  };
 
   const loadProfile = async () => {
     try {
@@ -423,7 +467,71 @@ export default function Settings() {
              </div>
           </div>
         </motion.div>
+
+
+
       </div>
+
+      {/* License Section */}
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }} className="card">
+         <div className="flex items-center gap-3 mb-6">
+            <div className="p-3 rounded-lg bg-gradient-to-r from-amber-500 to-amber-600">
+              <KeyIcon size={24} className="text-white" />
+            </div>
+            <div>
+                <h3 className="text-lg font-semibold text-white">License & Activation</h3>
+                <p className="text-sm text-dark-400">Manage your software license</p>
+            </div>
+            <div className="ml-auto">
+                <span className={`px-3 py-1 rounded-full text-xs font-medium ${licenseStatus?.licensed ? 'bg-green-500/10 text-green-500' : 'bg-red-500/10 text-red-500'}`}>
+                    {licenseStatus?.message || 'Checking...'}
+                </span>
+            </div>
+         </div>
+
+         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="space-y-4">
+                <div>
+                   <label className="block text-sm font-medium text-dark-200 mb-2">Hardware ID</label>
+                   <div className="flex gap-2">
+                       <input 
+                         type="text" 
+                         value={hardwareID} 
+                         readOnly 
+                         className="input flex-1 bg-dark-900 font-mono text-xs" 
+                       />
+                       <button onClick={handleCopyHWID} className="p-2 hover:bg-dark-700 rounded-lg transition-colors text-dark-300">
+                           <Copy size={20} />
+                       </button>
+                   </div>
+                   <p className="text-xs text-dark-500 mt-1">Please send this ID to support to get your license key.</p>
+                </div>
+            </div>
+
+            <div className="space-y-4">
+               <div>
+                  <label className="block text-sm font-medium text-dark-200 mb-2">Enter License Key</label>
+                  <input
+                    type="text"
+                    value={licenseKey}
+                    onChange={(e) => setLicenseKey(e.target.value)}
+                    className="input w-full font-mono uppercase"
+                    placeholder="COREG1-XXXX-XXXX-XXXX-XXXX"
+                  />
+               </div>
+               <div className="flex justify-end">
+                   <button 
+                     onClick={handleActivate} 
+                     disabled={activating || !licenseKey} 
+                     className="btn-primary flex items-center gap-2 bg-amber-600 hover:bg-amber-500 border-none"
+                   >
+                       {activating ? 'Activating...' : 'Activate License'}
+                       <CheckCircle size={18} />
+                   </button>
+               </div>
+            </div>
+         </div>
+      </motion.div>
 
       <div className="flex justify-end pt-6 border-t border-white/10">
       {/* Footer Actions or Global Save if needed */}

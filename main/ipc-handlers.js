@@ -401,10 +401,94 @@ function registerIpcHandlers(ipcMain, managers = {}) {
     }
 
     // ============ Print Operations ============
-    ipcMain.handle('print:invoice', async (event, saleId) => {
-        // Print functionality will be handled by renderer process
-        // This is just a placeholder for future implementation
-        return { success: true, message: 'Print triggered' };
+    // ============ Print Operations ============
+    ipcMain.handle('sales:generateInvoice', async (event, saleId) => {
+        try {
+            const sale = queryOne('SELECT * FROM sales WHERE id = ?', [saleId]);
+            if (!sale) throw new Error('Sale not found');
+
+            const items = query(`
+                SELECT si.*, p.name as product_name 
+                FROM sale_items si
+                JOIN products p ON si.product_id = p.id
+                WHERE si.sale_id = ?
+            `, [saleId]);
+
+            let customer = { name: 'Walk-in Customer', phone: '' };
+            if (sale.customer_id) {
+                const c = queryOne('SELECT * FROM customers WHERE id = ?', [sale.customer_id]);
+                if (c) customer = c;
+            }
+
+            const settings = store.store; // Get all settings
+
+            // Load HTML template
+            const templatePath = path.join(__dirname, 'invoice.html');
+            let html = fs.readFileSync(templatePath, 'utf8');
+
+            // Replace placeholders
+            html = html.replace('{{COMPANY_NAME}}', settings.company_name || 'Medical Store');
+            html = html.replace('{{COMPANY_ADDRESS}}', settings.company_address || '');
+            html = html.replace('{{COMPANY_PHONE}}', settings.company_phone || '');
+
+            const gstLine = settings.company_gst ? `<p>GSTIN: ${settings.company_gst}</p>` : '';
+            html = html.replace('{{COMPANY_GST_LINE}}', gstLine);
+
+            const invoicePrefix = settings.invoice_prefix || 'INV';
+            html = html.replace('{{INVOICE_NO}}', `${invoicePrefix}-${sale.id.toString().padStart(6, '0')}`);
+            html = html.replace('{{DATE}}', sale.sale_date);
+
+            html = html.replace('{{CUSTOMER_NAME}}', customer.name);
+            const customerPhoneLine = customer.phone ? `<p>Phone: ${customer.phone}</p>` : '';
+            html = html.replace('{{CUSTOMER_PHONE_LINE}}', customerPhoneLine);
+
+            // Generate rows
+            const rows = items.map(item => `
+                <tr>
+                    <td>${item.product_name}</td>
+                    <td>${item.batch_no}</td>
+                    <td class="text-right">${item.quantity}</td>
+                    <td class="text-right">${item.rate.toFixed(2)}</td>
+                    <td class="text-right">${item.discount}%</td>
+                    <td class="text-right">${item.tax_rate}%</td>
+                    <td class="text-right">${item.amount.toFixed(2)}</td>
+                </tr>
+            `).join('');
+            html = html.replace('{{ITEMS_TABLE_ROWS}}', rows);
+
+            html = html.replace('{{SUBTOTAL}}', sale.total_amount.toFixed(2));
+            html = html.replace('{{DISCOUNT}}', sale.discount.toFixed(2));
+            html = html.replace('{{TAX}}', sale.tax_amount.toFixed(2));
+            html = html.replace('{{NET_AMOUNT}}', sale.net_amount.toFixed(2));
+
+            // Create hidden window for printing
+            const { BrowserWindow } = require('electron');
+            const printWindow = new BrowserWindow({
+                show: false,
+                width: 800,
+                height: 600,
+                webPreferences: {
+                    nodeIntegration: true // Allow loading local content
+                }
+            });
+
+            // Load content
+            printWindow.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html));
+
+            // Wait for content to load then print
+            printWindow.webContents.on('did-finish-load', () => {
+                printWindow.webContents.print({ silent: false, printBackground: true }, (success, errorType) => {
+                    if (!success) console.error("Print failed:", errorType);
+                    printWindow.close();
+                });
+            });
+
+            return { success: true };
+
+        } catch (error) {
+            console.error('Invoice generation failed:', error);
+            throw error;
+        }
     });
 
     // ============ User Management ============

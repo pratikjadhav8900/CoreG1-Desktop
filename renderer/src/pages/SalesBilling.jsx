@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ShoppingCart, Plus, Trash2, Search, Save, X, User } from 'lucide-react';
+import { ShoppingCart, Plus, Trash2, Search, Save, X, User, Printer } from 'lucide-react';
 
 export default function SalesBilling() {
   const navigate = useNavigate();
@@ -114,7 +114,7 @@ export default function SalesBilling() {
     return { subtotal, totalDiscount, totalTax, netAmount };
   };
 
-  const handleSave = async () => {
+  const handleSave = async (shouldPrint = false) => {
     if (cart.length === 0) {
       alert('Please add items to cart');
       return;
@@ -135,8 +135,18 @@ export default function SalesBilling() {
         items: cart
       };
 
-      await window.electronAPI.sales.create(saleData);
-      alert('Sale saved successfully!');
+      const result = await window.electronAPI.sales.create(saleData);
+      
+      if (shouldPrint && result?.id) {
+          try {
+              await window.electronAPI.sales.generateInvoice(result.id);
+          } catch (printError) {
+              console.error('Printing failed:', printError);
+              alert('Sale saved, but printing failed.');
+          }
+      } else {
+        alert('Sale saved successfully!');
+      }
       
       // Reset form
       setCart([]);
@@ -165,9 +175,13 @@ export default function SalesBilling() {
             <X size={20} />
             Cancel
           </button>
-          <button onClick={handleSave} disabled={loading || cart.length === 0} className="btn-primary flex items-center gap-2">
+          <button onClick={() => handleSave(true)} disabled={loading || cart.length === 0} className="btn-secondary flex items-center gap-2 bg-purple-600/10 text-purple-400 hover:bg-purple-600/20 border-purple-500/20">
+            <Printer size={20} />
+            {loading ? 'Processing...' : 'Save & Print'}
+          </button>
+          <button onClick={() => handleSave(false)} disabled={loading || cart.length === 0} className="btn-primary flex items-center gap-2">
             <Save size={20} />
-            {loading ? 'Saving...' : 'Save Sale'}
+            {loading ? 'Saving...' : 'Save Only'}
           </button>
         </div>
       </div>

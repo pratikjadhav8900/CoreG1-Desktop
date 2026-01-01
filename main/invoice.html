@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoice</title>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            color: #333;
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+            font-size: 14px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 20px;
+        }
+        .company-info h1 {
+            margin: 0;
+            color: #2c3e50;
+            font-size: 24px;
+        }
+        .company-info p {
+            margin: 2px 0;
+            color: #7f8c8d;
+        }
+        .invoice-details {
+            text-align: right;
+        }
+        .invoice-details h2 {
+            margin: 0;
+            color: #2c3e50;
+            font-size: 20px;
+            text-transform: uppercase;
+        }
+        .invoice-details p {
+            margin: 2px 0;
+            color: #7f8c8d;
+        }
+        .bill-to {
+            margin-bottom: 30px;
+        }
+        .bill-to h3 {
+            margin: 0 0 5px 0;
+            color: #95a5a6;
+            font-size: 12px;
+            text-transform: uppercase;
+        }
+        .bill-to p {
+            margin: 2px 0;
+            font-size: 16px;
+            font-weight: 500;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 30px;
+        }
+        th {
+            background-color: #f8f9fa;
+            color: #2c3e50;
+            font-weight: 600;
+            text-align: left;
+            padding: 12px;
+            border-bottom: 2px solid #eee;
+        }
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+        }
+        .text-right {
+            text-align: right;
+        }
+        .totals {
+            width: 300px;
+            margin-left: auto;
+        }
+        .totals-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 0;
+            color: #7f8c8d;
+        }
+        .totals-row.final {
+            border-top: 2px solid #eee;
+            margin-top: 10px;
+            padding-top: 10px;
+            color: #2c3e50;
+            font-weight: bold;
+            font-size: 16px;
+        }
+        .footer {
+            margin-top: 50px;
+            text-align: center;
+            color: #95a5a6;
+            font-size: 12px;
+            border-top: 1px solid #eee;
+            padding-top: 20px;
+        }
+        @media print {
+            body {
+                padding: 0;
+            }
+            .container {
+                width: 100%;
+                max-width: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="company-info">
+                <h1>{{COMPANY_NAME}}</h1>
+                <p>{{COMPANY_ADDRESS}}</p>
+                <p>Phone: {{COMPANY_PHONE}}</p>
+                {{COMPANY_GST_LINE}}
+            </div>
+            <div class="invoice-details">
+                <h2>Invoice</h2>
+                <p>#{{INVOICE_NO}}</p>
+                <p>Date: {{DATE}}</p>
+            </div>
+        </div>
+
+        <div class="bill-to">
+            <h3>Bill To</h3>
+            <p>{{CUSTOMER_NAME}}</p>
+            {{CUSTOMER_PHONE_LINE}}
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Item</th>
+                    <th>Batch</th>
+                    <th class="text-right">Qty</th>
+                    <th class="text-right">Rate</th>
+                    <th class="text-right">Disc %</th>
+                    <th class="text-right">Tax %</th>
+                    <th class="text-right">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{ITEMS_TABLE_ROWS}}
+            </tbody>
+        </table>
+
+        <div class="totals">
+            <div class="totals-row">
+                <span>Subtotal</span>
+                <span>₹{{SUBTOTAL}}</span>
+            </div>
+            <div class="totals-row">
+                <span>Discount</span>
+                <span>-₹{{DISCOUNT}}</span>
+            </div>
+            <div class="totals-row">
+                <span>Tax (GST)</span>
+                <span>+₹{{TAX}}</span>
+            </div>
+            <div class="totals-row final">
+                <span>Net Amount</span>
+                <span>₹{{NET_AMOUNT}}</span>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>Thank you for your business!</p>
+            <p>Terms & Conditions Apply</p>
+        </div>
+    </div>
+</body>
+</html>

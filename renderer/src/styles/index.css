@@ -78,6 +78,11 @@
         @apply input ring-2 ring-red-500;
     }
 
+    /* Fix for select options */
+    .input option {
+        @apply bg-dark-900 text-dark-50;
+    }
+
     /* Table styles */
     .table {
         @apply w-full text-left;
