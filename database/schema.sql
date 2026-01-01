@@ -213,6 +213,9 @@ CREATE TABLE IF NOT EXISTS users (
     username TEXT UNIQUE NOT NULL,
     password TEXT NOT NULL,
     full_name TEXT NOT NULL,
+    email TEXT,
+    phone TEXT,
+    profile_picture TEXT,
     role TEXT DEFAULT 'user', -- admin, manager, user
     is_active INTEGER DEFAULT 1,
     last_login DATETIME,

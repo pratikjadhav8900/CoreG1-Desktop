@@ -126,5 +126,14 @@ contextBridge.exposeInMainWorld('electronAPI', {
     // Print operations
     print: {
         invoice: (saleId) => ipcRenderer.invoke('print:invoice', saleId),
+    },
+
+    // User Management
+    users: {
+        getProfile: () => ipcRenderer.invoke('users:getProfile'),
+        updateProfile: (data) => ipcRenderer.invoke('users:updateProfile', data),
+        changePassword: (current, newPass) => ipcRenderer.invoke('users:changePassword', current, newPass),
+        uploadAvatar: (path) => ipcRenderer.invoke('users:uploadAvatar', path),
+        isSetupRequired: () => ipcRenderer.invoke('users:isSetupRequired'),
     }
 });

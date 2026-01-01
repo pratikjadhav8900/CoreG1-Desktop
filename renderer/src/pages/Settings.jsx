@@ -34,6 +34,102 @@ export default function Settings() {
     }
   };
 
+  const [profile, setProfile] = useState({
+    fullName: '',
+    email: '',
+    phone: '',
+    avatar: null
+  });
+
+  const [password, setPassword] = useState({
+    current: '',
+    new: '',
+    confirm: ''
+  });
+
+  useEffect(() => {
+    loadSettings();
+    loadProfile();
+  }, []);
+
+  const loadProfile = async () => {
+    try {
+      const data = await window.electronAPI.users.getProfile();
+      if (data) {
+        setProfile({
+          fullName: data.full_name || '',
+          email: data.email || '',
+          phone: data.phone || '',
+          avatar: data.profile_picture
+        });
+      }
+    } catch (error) {
+      console.error('Failed to load profile:', error);
+    }
+  };
+
+  const handleProfileUpdate = async () => {
+    try {
+      setSaving(true);
+      await window.electronAPI.users.updateProfile(profile);
+      alert('Profile updated successfully!');
+      // Force reload to update header (could use context for better UX)
+      window.location.reload(); 
+    } catch (error) {
+      console.error('Failed to update profile:', error);
+      alert('Failed to update profile');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleAvatarUpload = async () => {
+    try {
+      const result = await window.electronAPI.file.selectFile({
+        properties: ['openFile'],
+        filters: [{ name: 'Images', extensions: ['jpg', 'png', 'jpeg'] }]
+      });
+
+      if (!result.canceled && result.filePaths.length > 0) {
+        const uploadResult = await window.electronAPI.users.uploadAvatar(result.filePaths[0]);
+        if (uploadResult.success) {
+            setProfile(prev => ({ ...prev, avatar: uploadResult.path }));
+            // Force reload to see change immediately
+            window.location.reload();
+        }
+      }
+    } catch (error) {
+      console.error('Avatar upload failed:', error);
+    }
+  };
+
+  const handleChangePassword = async () => {
+    if (password.new !== password.confirm) {
+        alert('New passwords do not match!');
+        return;
+    }
+    if (password.new.length < 6) {
+        alert('Password must be at least 6 characters long');
+        return;
+    }
+
+    try {
+        setSaving(true);
+        const result = await window.electronAPI.users.changePassword(password.current, password.new);
+        if (result.success) {
+            alert('Password changed successfully!');
+            setPassword({ current: '', new: '', confirm: '' });
+        } else {
+            alert(result.message || 'Failed to change password');
+        }
+    } catch (error) {
+        console.error('Password change failed:', error);
+        alert('An error occurred');
+    } finally {
+        setSaving(false);
+    }
+  };
+
   const handleSave = async () => {
     setSaving(true);
     try {
@@ -205,8 +301,140 @@ export default function Settings() {
         </motion.div>
       </div>
 
-      {/* Save Button */}
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="flex justify-end">
+
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* User Profile */}
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="card">
+          <div className="flex items-center gap-3 mb-6">
+            <div className="p-3 rounded-lg bg-gradient-to-r from-purple-600 to-purple-700">
+              <SettingsIcon size={24} className="text-white" />
+            </div>
+            <h3 className="text-lg font-semibold text-white">User Profile</h3>
+          </div>
+
+          <div className="space-y-6">
+             {/* Avatar */}
+             <div className="flex items-center gap-6">
+                <div 
+                    onClick={handleAvatarUpload}
+                    className="w-24 h-24 rounded-full bg-dark-800 border-2 border-dashed border-dark-600 flex items-center justify-center cursor-pointer hover:border-primary-500 overflow-hidden relative group"
+                >
+                    {profile.avatar ? (
+                        <img src={`file://${profile.avatar}`} alt="Profile" className="w-full h-full object-cover" />
+                    ) : (
+                        <span className="text-4xl text-dark-400 group-hover:text-primary-500 transition-colors">A</span>
+                    )}
+                    <div className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                        <span className="text-xs text-white">Change</span>
+                    </div>
+                </div>
+                <div>
+                    <h4 className="font-medium text-white">Profile Photo</h4>
+                    <p className="text-sm text-dark-400">Click to upload new photo</p>
+                </div>
+             </div>
+
+             <div className="space-y-4">
+                <div>
+                   <label className="block text-sm font-medium text-dark-200 mb-2">Full Name</label>
+                   <input
+                     type="text"
+                     value={profile.fullName}
+                     onChange={(e) => setProfile({...profile, fullName: e.target.value})}
+                     className="input w-full"
+                     placeholder="Administrator"
+                   />
+                </div>
+                <div>
+                   <label className="block text-sm font-medium text-dark-200 mb-2">Email (Display Only)</label>
+                   <input
+                     type="email"
+                     value={profile.email}
+                     onChange={(e) => setProfile({...profile, email: e.target.value})}
+                     className="input w-full"
+                     placeholder="admin@coreg1.com"
+                   />
+                </div>
+                <div>
+                   <label className="block text-sm font-medium text-dark-200 mb-2">Phone (Display Only)</label>
+                   <input
+                     type="tel"
+                     value={profile.phone}
+                     onChange={(e) => setProfile({...profile, phone: e.target.value})}
+                     className="input w-full"
+                     placeholder="+91 0000000000"
+                   />
+                </div>
+                <div className="flex justify-end">
+                    <button onClick={handleProfileUpdate} disabled={saving} className="btn-primary">
+                        Update Profile
+                    </button>
+                </div>
+             </div>
+          </div>
+        </motion.div>
+
+        {/* Security / Password */}
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }} className="card">
+          <div className="flex items-center gap-3 mb-6">
+            <div className="p-3 rounded-lg bg-gradient-to-r from-red-600 to-red-700">
+              <SettingsIcon size={24} className="text-white" />
+            </div>
+            <h3 className="text-lg font-semibold text-white">Security</h3>
+          </div>
+
+          <div className="space-y-4">
+             <div>
+               <label className="block text-sm font-medium text-dark-200 mb-2">Current Password</label>
+               <input
+                 type="password"
+                 value={password.current}
+                 onChange={(e) => setPassword({...password, current: e.target.value})}
+                 className="input w-full"
+                 placeholder="••••••••"
+               />
+             </div>
+             <div>
+               <label className="block text-sm font-medium text-dark-200 mb-2">New Password</label>
+               <input
+                 type="password"
+                 value={password.new}
+                 onChange={(e) => setPassword({...password, new: e.target.value})}
+                 className="input w-full"
+                 placeholder="••••••••"
+               />
+             </div>
+             <div>
+               <label className="block text-sm font-medium text-dark-200 mb-2">Confirm Password</label>
+               <input
+                 type="password"
+                 value={password.confirm}
+                 onChange={(e) => setPassword({...password, confirm: e.target.value})}
+                 className="input w-full"
+                 placeholder="••••••••"
+               />
+             </div>
+             
+             <div className="pt-4 flex justify-end">
+                <button onClick={handleChangePassword} disabled={saving} className="btn-secondary text-red-400 hover:text-red-300 border-red-500/50 hover:border-red-500 hover:bg-red-500/10">
+                    Change Password
+                </button>
+             </div>
+          </div>
+        </motion.div>
+      </div>
+
+      <div className="flex justify-end pt-6 border-t border-white/10">
+      {/* Footer Actions or Global Save if needed */}
+      </div>
+
+      {/* Save Settings Button (Existing) */}
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="flex justify-between items-center bg-dark-800/50 p-4 rounded-lg border border-white/5">
+        <div>
+            <h4 className="text-white font-medium">App Configuration</h4>
+            <p className="text-sm text-dark-400">Save company details & app preferences</p>
+        </div>
         <button onClick={handleSave} disabled={saving} className="btn-primary flex items-center gap-2">
           <Save size={20} />
           {saving ? 'Saving...' : 'Save Settings'}

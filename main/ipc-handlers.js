@@ -1,6 +1,8 @@
 const { dialog, app } = require('electron');
 const { query, queryOne, execute, transaction } = require('./database');
 const Store = require('electron-store');
+const fs = require('fs');
+const path = require('path');
 
 const store = new Store();
 
@@ -403,6 +405,65 @@ function registerIpcHandlers(ipcMain, managers = {}) {
         // Print functionality will be handled by renderer process
         // This is just a placeholder for future implementation
         return { success: true, message: 'Print triggered' };
+    });
+
+    // ============ User Management ============
+    ipcMain.handle('users:changePassword', async (event, currentPassword, newPassword) => {
+        const user = queryOne('SELECT * FROM users WHERE username = "admin"');
+
+        if (!user) return { success: false, message: 'User not found' };
+        if (user.password !== currentPassword) return { success: false, message: 'Incorrect current password' };
+
+        execute('UPDATE users SET password = ? WHERE id = ?', [newPassword, user.id]);
+        return { success: true };
+    });
+
+    ipcMain.handle('users:isSetupRequired', async () => {
+        const user = queryOne('SELECT password FROM users WHERE username = "admin"');
+        return user && user.password === 'admin123';
+    });
+
+    ipcMain.handle('users:getProfile', async () => {
+        return queryOne('SELECT id, username, full_name, email, phone, role, profile_picture FROM users WHERE username = "admin"');
+    });
+
+    ipcMain.handle('users:updateProfile', async (event, data) => {
+        execute(`
+            UPDATE users 
+            SET full_name = ?, email = ?, phone = ? 
+            WHERE username = "admin"
+        `, [data.fullName, data.email, data.phone]);
+        return { success: true };
+    });
+
+    ipcMain.handle('users:uploadAvatar', async (event, filePath) => {
+        try {
+            const userDataPath = app.getPath('userData');
+            const avatarsDir = path.join(userDataPath, 'avatars');
+
+            if (!fs.existsSync(avatarsDir)) {
+                fs.mkdirSync(avatarsDir, { recursive: true });
+            }
+
+            const ext = path.extname(filePath);
+            const fileName = `avatar_${Date.now()}${ext}`;
+            const destPath = path.join(avatarsDir, fileName);
+
+            fs.copyFileSync(filePath, destPath);
+
+            // Update user record
+            // Use a custom protocol link or relative path if serving locally, but for file:// access:
+            // We return the absolute path, renderer will need to handle it safely (usually requires disabling webSecurity or handling via protocol)
+            // For simplicity in this offline app, we'll store the filename and construct path in renderer or serve via custom protocol.
+            // Let's store absolute path for now, simpler for local electron apps.
+
+            execute('UPDATE users SET profile_picture = ? WHERE username = "admin"', [destPath]);
+
+            return { success: true, path: destPath };
+        } catch (error) {
+            console.error('Avatar upload failed:', error);
+            throw error;
+        }
     });
 
     // ============ License Operations ============

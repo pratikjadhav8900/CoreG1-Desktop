@@ -26,9 +26,56 @@ const menuItems = [
   { path: '/settings', icon: SettingsIcon, label: 'Settings' },
 ];
 
+import { useEffect } from 'react';
+import SetupWizard from './SetupWizard';
+
 export default function Layout() {
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [showSetup, setShowSetup] = useState(false);
+  const [user, setUser] = useState({
+    name: 'Administrator',
+    email: 'admin@coreg1.com',
+    avatar: null
+  });
+
+  const checkSetup = async () => {
+    try {
+        const required = await window.electronAPI.users.isSetupRequired();
+        if (required) {
+            setShowSetup(true);
+        } else {
+            fetchProfile(); // Load profile only if setup not required (or after)
+        }
+    } catch (error) {
+        console.error('Failed to check setup status:', error);
+    }
+  };
+
+  const fetchProfile = async () => {
+    try {
+        const profile = await window.electronAPI.users.getProfile();
+        if (profile) {
+            setUser({
+                name: profile.full_name || 'Administrator',
+                email: profile.email || 'admin@coreg1.com',
+                avatar: profile.profile_picture
+            });
+        }
+    } catch (error) {
+        console.error('Failed to load profile for header:', error);
+    }
+  };
+
+  useEffect(() => {
+    checkSetup();
+  }, []);
+
+  const handleSetupComplete = () => {
+    setShowSetup(false);
+    fetchProfile(); // Refresh header data
+    alert('Setup complete! Welcome to CoreG1.');
+  };
   
   // Initialize keyboard shortcuts (must be inside Router)
   useKeyboardShortcuts();
@@ -86,6 +133,10 @@ export default function Layout() {
 
       {/* Main Content */}
       <div className={`flex-1 flex flex-col transition-all duration-300 ${sidebarOpen ? 'ml-64' : 'ml-0'}`}>
+        
+        {/* Setup Wizard Overlay */}
+        {showSetup && <SetupWizard onComplete={handleSetupComplete} />}
+
         {/* Header */}
         <header className="glass border-b border-white/10 px-6 py-4 flex items-center justify-between">
           <button
@@ -97,11 +148,15 @@ export default function Layout() {
 
           <div className="flex items-center gap-4">
             <div className="text-right">
-              <p className="text-sm font-medium text-dark-100">Administrator</p>
-              <p className="text-xs text-dark-400">admin@davaw.com</p>
+              <p className="text-sm font-medium text-dark-100">{user.name}</p>
+              <p className="text-xs text-dark-400">{user.email}</p>
             </div>
-            <div className="w-10 h-10 rounded-full bg-gradient-to-r from-primary-600 to-cyan-600 flex items-center justify-center text-white font-bold">
-              A
+            <div className="w-10 h-10 rounded-full bg-gradient-to-r from-primary-600 to-cyan-600 flex items-center justify-center text-white font-bold overflow-hidden border border-white/20">
+              {user.avatar ? (
+                <img src={`file://${user.avatar}`} alt="Avatar" className="w-full h-full object-cover" />
+              ) : (
+                <span>{user.name.charAt(0).toUpperCase()}</span>
+              )}
             </div>
           </div>
         </header>

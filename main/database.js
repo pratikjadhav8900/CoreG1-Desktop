@@ -54,6 +54,9 @@ async function setupDatabase() {
         // Enable foreign keys
         db.run('PRAGMA foreign_keys = ON');
 
+        // Check for internal migrations (new columns)
+        await runInternalMigrations();
+
         return db;
     } catch (error) {
         console.error('Database setup error:', error);
@@ -78,8 +81,8 @@ function saveDatabase() {
 async function insertDefaultData() {
     try {
         db.run(`
-      INSERT INTO users (username, password, full_name, role, is_active)
-      VALUES ('admin', 'admin123', 'Administrator', 'admin', 1)
+      INSERT INTO users (username, password, full_name, role, is_active, email, phone)
+      VALUES ('admin', 'admin123', 'Administrator', 'admin', 1, 'admin@coreg1.com', '+91 0000000000')
     `);
 
         console.log('✓ Default user created (username: admin, password: admin123)');
@@ -123,6 +126,34 @@ function queryOne(sql, params = []) {
     } catch (error) {
         console.error('Query error:', error);
         throw error;
+    }
+}
+
+// Run internal migrations for schema updates
+async function runInternalMigrations() {
+    try {
+        // Check if users table has email column
+        const result = db.exec("PRAGMA table_info(users)");
+        const columns = result[0].values.map(v => v[1]);
+
+        if (!columns.includes('email')) {
+            console.log('Migrating: Adding email to users table...');
+            db.run("ALTER TABLE users ADD COLUMN email TEXT");
+        }
+
+        if (!columns.includes('phone')) {
+            console.log('Migrating: Adding phone to users table...');
+            db.run("ALTER TABLE users ADD COLUMN phone TEXT");
+        }
+
+        if (!columns.includes('profile_picture')) {
+            console.log('Migrating: Adding profile_picture to users table...');
+            db.run("ALTER TABLE users ADD COLUMN profile_picture TEXT");
+        }
+
+        saveDatabase();
+    } catch (error) {
+        console.error('Migration error:', error);
     }
 }
 
