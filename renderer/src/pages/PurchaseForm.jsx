@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Save, X, Plus, Trash2, Search } from 'lucide-react';
+import { Save, X, Plus, Trash2, Search, User } from 'lucide-react';
+import InlinePartyForm from '../components/InlinePartyForm';
 
 export default function PurchaseForm() {
   const navigate = useNavigate();
@@ -15,10 +16,23 @@ export default function PurchaseForm() {
     supplier_id: null
   });
   const [loading, setLoading] = useState(false);
+  const [suppliers, setSuppliers] = useState([]);
+  const [showSupplierForm, setShowSupplierForm] = useState(false);
 
   useEffect(() => {
     loadProducts();
+    loadSuppliers();
+    generateInvoiceNumber();
   }, []);
+
+  const loadSuppliers = async () => {
+    try {
+      const data = await window.electronAPI.suppliers.getAll();
+      setSuppliers(data || []);
+    } catch (error) {
+      console.error('Failed to load suppliers:', error);
+    }
+  };
 
   const loadProducts = async () => {
     try {
@@ -26,6 +40,34 @@ export default function PurchaseForm() {
       setProducts(data || []);
     } catch (error) {
       console.error('Failed to load products:', error);
+    }
+  };
+
+  const generateInvoiceNumber = async () => {
+    try {
+      // Get all purchases to find the latest invoice number
+      const purchases = await window.electronAPI.purchases.getAll();
+      
+      if (purchases && purchases.length > 0) {
+        // Find the highest invoice number
+        const invoiceNumbers = purchases
+          .map(p => p.invoice_no)
+          .filter(inv => inv && inv.startsWith('INV-'))
+          .map(inv => parseInt(inv.replace('INV-', '')))
+          .filter(num => !isNaN(num));
+        
+        const maxNumber = invoiceNumbers.length > 0 ? Math.max(...invoiceNumbers) : 0;
+        const nextNumber = maxNumber + 1;
+        const newInvoiceNo = `INV-${String(nextNumber).padStart(3, '0')}`;
+        
+        setFormData(prev => ({ ...prev, invoice_no: newInvoiceNo }));
+      } else {
+        // First purchase
+        setFormData(prev => ({ ...prev, invoice_no: 'INV-001' }));
+      }
+    } catch (error) {
+      console.error('Failed to generate invoice number:', error);
+      setFormData(prev => ({ ...prev, invoice_no: 'INV-001' }));
     }
   };
 
@@ -94,9 +136,37 @@ export default function PurchaseForm() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    
+    // Validate form data
+    if (!formData.invoice_no || formData.invoice_no.trim() === '') {
+      alert('Please enter an Invoice Number');
+      return;
+    }
+    
+    if (!formData.purchase_date) {
+      alert('Please select a Purchase Date');
+      return;
+    }
+    
     if (items.length === 0) {
       alert('Please add items');
       return;
+    }
+
+    // Validate items
+    for (const item of items) {
+        if (!item.batch_no || item.batch_no.trim() === '') {
+            alert(`Please enter Batch No for ${item.product_name}`);
+            return;
+        }
+        if (!item.expiry_date) {
+            alert(`Please enter Expiry Date for ${item.product_name}`);
+            return;
+        }
+        if (item.quantity <= 0) {
+            alert(`Quantity must be greater than 0 for ${item.product_name}`);
+            return;
+        }
     }
 
     setLoading(true);
@@ -116,7 +186,11 @@ export default function PurchaseForm() {
       navigate('/purchases');
     } catch (error) {
       console.error('Failed to save purchase:', error);
-      alert('Failed to save purchase');
+      // Show the specific error message from main process
+      const errorMessage = error.message ? 
+          (error.message.includes('Error:') ? error.message.split('Error:')[1].trim() : error.message) 
+          : 'Failed to save purchase';
+      alert(errorMessage);
     } finally {
       setLoading(false);
     }
@@ -146,7 +220,7 @@ export default function PurchaseForm() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
           {/* Product Search */}
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="card">
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="card relative z-20">
             <h3 className="text-lg font-semibold text-white mb-4">Add Products</h3>
             <div className="relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-dark-400" size={20} />
@@ -161,7 +235,7 @@ export default function PurchaseForm() {
                 className="input pl-10 w-full"
               />
               {searchResults.length > 0 && (
-                <div className="absolute z-10 w-full mt-2 glass rounded-lg border border-white/10 max-h-60 overflow-y-auto custom-scrollbar">
+                <div className="absolute z-50 w-full mt-2 bg-white dark:bg-dark-800 border border-gray-200 dark:border-white/10 rounded-lg shadow-2xl max-h-60 overflow-y-auto custom-scrollbar">
                   {searchResults.map((product) => (
                     <button
                       key={product.id}
@@ -261,13 +335,37 @@ export default function PurchaseForm() {
             <h3 className="text-lg font-semibold text-white mb-4">Purchase Details</h3>
             <div className="space-y-4">
               <div>
+                <label className="block text-sm font-medium text-dark-200 mb-2">Supplier *</label>
+                <select
+                  value={formData.supplier_id || ''}
+                  onChange={(e) => setFormData({ ...formData, supplier_id: parseInt(e.target.value) || null })}
+                  className="input w-full mb-3"
+                  required
+                >
+                  <option value="">Select Supplier</option>
+                  {suppliers.map((supplier) => (
+                    <option key={supplier.id} value={supplier.id}>
+                      {supplier.name}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => setShowSupplierForm(true)}
+                  className="btn-secondary w-full flex items-center justify-center gap-2"
+                >
+                  <Plus size={18} />
+                  Create New Supplier
+                </button>
+              </div>
+              <div>
                 <label className="block text-sm font-medium text-dark-200 mb-2">Invoice No *</label>
                 <input
                   type="text"
                   value={formData.invoice_no}
-                  onChange={(e) => setFormData({ ...formData, invoice_no: e.target.value })}
-                  required
-                  className="input w-full"
+                  readOnly
+                  disabled
+                  className="input w-full bg-dark-700 cursor-not-allowed"
                   placeholder="INV-001"
                 />
               </div>
@@ -308,6 +406,17 @@ export default function PurchaseForm() {
           </motion.div>
         </div>
       </div>
+
+      {/* Inline Supplier Form Modal */}
+      <InlinePartyForm
+        isOpen={showSupplierForm}
+        onClose={() => setShowSupplierForm(false)}
+        type="supplier"
+        onSuccess={(newSupplier) => {
+          loadSuppliers();
+          setFormData({ ...formData, supplier_id: newSupplier.id });
+        }}
+      />
     </div>
   );
 }

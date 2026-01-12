@@ -49,7 +49,7 @@ function createWindow() {
             }
         });
         // Open DevTools in dev mode only when VITE server is running
-        // mainWindow.webContents.openDevTools();
+        mainWindow.webContents.openDevTools();
     } else {
         if (fs.existsSync(distPath)) {
             mainWindow.loadFile(distPath);

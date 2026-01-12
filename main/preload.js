@@ -26,8 +26,15 @@ contextBridge.exposeInMainWorld('electronAPI', {
         getById: (id) => ipcRenderer.invoke('sales:getById', id),
         create: (data) => ipcRenderer.invoke('sales:create', data),
         update: (id, data) => ipcRenderer.invoke('sales:update', id, data),
+        updateStatus: (id, status) => ipcRenderer.invoke('sales:updateStatus', id, status),
         delete: (id) => ipcRenderer.invoke('sales:delete', id),
         generateInvoice: (id) => ipcRenderer.invoke('sales:generateInvoice', id),
+        getPaymentEntries: (saleId) => ipcRenderer.invoke('sales:getPaymentEntries', saleId),
+        createPaymentEntry: (data) => ipcRenderer.invoke('sales:createPaymentEntry', data),
+        updateDeliveryStatus: (id, status) => ipcRenderer.invoke('sales:updateDeliveryStatus', id, status),
+        updateCashReceivedStatus: (id, status, date) => ipcRenderer.invoke('sales:updateCashReceivedStatus', id, status, date),
+        getCreditSales: (filters) => ipcRenderer.invoke('sales:getCreditSales', filters),
+        getDailyCredit: () => ipcRenderer.invoke('sales:getDailyCredit'),
     },
 
     // Purchases
@@ -36,7 +43,18 @@ contextBridge.exposeInMainWorld('electronAPI', {
         getById: (id) => ipcRenderer.invoke('purchases:getById', id),
         create: (data) => ipcRenderer.invoke('purchases:create', data),
         update: (id, data) => ipcRenderer.invoke('purchases:update', id, data),
+        updateStatus: (id, status) => ipcRenderer.invoke('purchases:updateStatus', { id, status }),
         delete: (id) => ipcRenderer.invoke('purchases:delete', id),
+    },
+
+    // Suppliers
+    suppliers: {
+        getAll: (filters) => ipcRenderer.invoke('suppliers:getAll', filters),
+        getById: (id) => ipcRenderer.invoke('suppliers:getById', id),
+        create: (data) => ipcRenderer.invoke('suppliers:create', data),
+        update: (id, data) => ipcRenderer.invoke('suppliers:update', id, data),
+        delete: (id) => ipcRenderer.invoke('suppliers:delete', id),
+        createInline: (data) => ipcRenderer.invoke('suppliers:createInline', data),
     },
 
     // Customers
@@ -47,6 +65,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
         update: (id, data) => ipcRenderer.invoke('customers:update', id, data),
         delete: (id) => ipcRenderer.invoke('customers:delete', id),
         getLedger: (id) => ipcRenderer.invoke('customers:getLedger', id),
+        createInline: (data) => ipcRenderer.invoke('customers:createInline', data),
     },
 
     // Inventory

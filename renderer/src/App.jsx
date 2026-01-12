@@ -14,6 +14,7 @@ import CustomerForm from './pages/CustomerForm';
 import InventoryList from './pages/InventoryList';
 import Reports from './pages/Reports';
 import Settings from './pages/Settings';
+import CreditSales from './pages/CreditSales';
 
 function App() {
   const [isLoading, setIsLoading] = useState(true);
@@ -64,6 +65,7 @@ function App() {
           <Route path="sales" element={<SalesList />} />
           <Route path="sales/new" element={<SalesBilling />} />
           <Route path="sales/view/:id" element={<SalesBilling />} />
+          <Route path="credit-sales" element={<CreditSales />} />
           
           {/* Purchases */}
           <Route path="purchases" element={<PurchaseList />} />

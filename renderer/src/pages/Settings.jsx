@@ -208,22 +208,22 @@ export default function Settings() {
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold text-gradient mb-2">Settings</h1>
-        <p className="text-dark-400">Configure application settings</p>
+        <p className="text-gray-500 dark:text-dark-400">Configure application settings</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Company Information */}
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="card">
           <div className="flex items-center gap-3 mb-6">
-            <div className="p-3 rounded-lg bg-gradient-to-r from-primary-600 to-primary-700">
+            <div className="p-3 rounded-lg bg-gradient-to-r from-primary-600 to-primary-700 shadow-lg shadow-primary-500/20">
               <Building2 size={24} className="text-white" />
             </div>
-            <h3 className="text-lg font-semibold text-white">Company Information</h3>
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Company Information</h3>
           </div>
 
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-dark-200 mb-2">Company Name</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-dark-200 mb-2">Company Name</label>
               <input
                 type="text"
                 name="company_name"
@@ -235,7 +235,7 @@ export default function Settings() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-dark-200 mb-2">Address</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-dark-200 mb-2">Address</label>
               <textarea
                 name="company_address"
                 value={settings.company_address}
@@ -247,7 +247,7 @@ export default function Settings() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-dark-200 mb-2">Phone</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-dark-200 mb-2">Phone</label>
               <input
                 type="tel"
                 name="company_phone"
@@ -259,7 +259,7 @@ export default function Settings() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-dark-200 mb-2">Email</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-dark-200 mb-2">Email</label>
               <input
                 type="email"
                 name="company_email"
@@ -271,7 +271,7 @@ export default function Settings() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-dark-200 mb-2">GST Number</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-dark-200 mb-2">GST Number</label>
               <input
                 type="text"
                 name="company_gst"
@@ -287,15 +287,15 @@ export default function Settings() {
         {/* Application Settings */}
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="card">
           <div className="flex items-center gap-3 mb-6">
-            <div className="p-3 rounded-lg bg-gradient-to-r from-cyan-600 to-cyan-700">
+            <div className="p-3 rounded-lg bg-gradient-to-r from-cyan-600 to-cyan-700 shadow-lg shadow-cyan-500/20">
               <SettingsIcon size={24} className="text-white" />
             </div>
-            <h3 className="text-lg font-semibold text-white">Application Settings</h3>
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Application Settings</h3>
           </div>
 
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-dark-200 mb-2">Invoice Prefix</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-dark-200 mb-2">Invoice Prefix</label>
               <input
                 type="text"
                 name="invoice_prefix"
@@ -307,7 +307,7 @@ export default function Settings() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-dark-200 mb-2">Currency Symbol</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-dark-200 mb-2">Currency Symbol</label>
               <input
                 type="text"
                 name="currency_symbol"
@@ -319,7 +319,7 @@ export default function Settings() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-dark-200 mb-2">Low Stock Alert (days)</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-dark-200 mb-2">Low Stock Alert (days)</label>
               <input
                 type="number"
                 name="low_stock_days"
@@ -331,7 +331,7 @@ export default function Settings() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-dark-200 mb-2">Expiry Alert (days before)</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-dark-200 mb-2">Expiry Alert (days before)</label>
               <input
                 type="number"
                 name="expiry_alert_days"
@@ -351,10 +351,10 @@ export default function Settings() {
         {/* User Profile */}
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="card">
           <div className="flex items-center gap-3 mb-6">
-            <div className="p-3 rounded-lg bg-gradient-to-r from-purple-600 to-purple-700">
+            <div className="p-3 rounded-lg bg-gradient-to-r from-purple-600 to-purple-700 shadow-lg shadow-purple-500/20">
               <SettingsIcon size={24} className="text-white" />
             </div>
-            <h3 className="text-lg font-semibold text-white">User Profile</h3>
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">User Profile</h3>
           </div>
 
           <div className="space-y-6">
@@ -362,26 +362,28 @@ export default function Settings() {
              <div className="flex items-center gap-6">
                 <div 
                     onClick={handleAvatarUpload}
-                    className="w-24 h-24 rounded-full bg-dark-800 border-2 border-dashed border-dark-600 flex items-center justify-center cursor-pointer hover:border-primary-500 overflow-hidden relative group"
+                    className="w-24 h-24 rounded-full bg-gray-100 dark:bg-dark-800 border-2 border-dashed border-gray-300 dark:border-dark-600 flex items-center justify-center cursor-pointer hover:border-primary-500 dark:hover:border-primary-500 overflow-hidden relative group"
                 >
                     {profile.avatar ? (
                         <img src={`file://${profile.avatar}`} alt="Profile" className="w-full h-full object-cover" />
                     ) : (
-                        <span className="text-4xl text-dark-400 group-hover:text-primary-500 transition-colors">A</span>
+                        <span className="text-4xl text-gray-400 dark:text-dark-400 group-hover:text-primary-500 transition-colors">
+                            {profile.fullName ? profile.fullName.charAt(0).toUpperCase() : 'A'}
+                        </span>
                     )}
                     <div className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                         <span className="text-xs text-white">Change</span>
                     </div>
                 </div>
                 <div>
-                    <h4 className="font-medium text-white">Profile Photo</h4>
-                    <p className="text-sm text-dark-400">Click to upload new photo</p>
+                    <h4 className="font-medium text-gray-900 dark:text-white">Profile Photo</h4>
+                    <p className="text-sm text-gray-500 dark:text-dark-400">Click to upload new photo</p>
                 </div>
              </div>
 
              <div className="space-y-4">
                 <div>
-                   <label className="block text-sm font-medium text-dark-200 mb-2">Full Name</label>
+                   <label className="block text-sm font-medium text-gray-700 dark:text-dark-200 mb-2">Full Name</label>
                    <input
                      type="text"
                      value={profile.fullName}
@@ -391,7 +393,7 @@ export default function Settings() {
                    />
                 </div>
                 <div>
-                   <label className="block text-sm font-medium text-dark-200 mb-2">Email (Display Only)</label>
+                   <label className="block text-sm font-medium text-gray-700 dark:text-dark-200 mb-2">Email (Display Only)</label>
                    <input
                      type="email"
                      value={profile.email}
@@ -401,7 +403,7 @@ export default function Settings() {
                    />
                 </div>
                 <div>
-                   <label className="block text-sm font-medium text-dark-200 mb-2">Phone (Display Only)</label>
+                   <label className="block text-sm font-medium text-gray-700 dark:text-dark-200 mb-2">Phone (Display Only)</label>
                    <input
                      type="tel"
                      value={profile.phone}
@@ -422,15 +424,15 @@ export default function Settings() {
         {/* Security / Password */}
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }} className="card">
           <div className="flex items-center gap-3 mb-6">
-            <div className="p-3 rounded-lg bg-gradient-to-r from-red-600 to-red-700">
+            <div className="p-3 rounded-lg bg-gradient-to-r from-red-600 to-red-700 shadow-lg shadow-red-500/20">
               <SettingsIcon size={24} className="text-white" />
             </div>
-            <h3 className="text-lg font-semibold text-white">Security</h3>
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Security</h3>
           </div>
 
           <div className="space-y-4">
              <div>
-               <label className="block text-sm font-medium text-dark-200 mb-2">Current Password</label>
+               <label className="block text-sm font-medium text-gray-700 dark:text-dark-200 mb-2">Current Password</label>
                <input
                  type="password"
                  value={password.current}
@@ -440,7 +442,7 @@ export default function Settings() {
                />
              </div>
              <div>
-               <label className="block text-sm font-medium text-dark-200 mb-2">New Password</label>
+               <label className="block text-sm font-medium text-gray-700 dark:text-dark-200 mb-2">New Password</label>
                <input
                  type="password"
                  value={password.new}
@@ -450,7 +452,7 @@ export default function Settings() {
                />
              </div>
              <div>
-               <label className="block text-sm font-medium text-dark-200 mb-2">Confirm Password</label>
+               <label className="block text-sm font-medium text-gray-700 dark:text-dark-200 mb-2">Confirm Password</label>
                <input
                  type="password"
                  value={password.confirm}
@@ -461,7 +463,7 @@ export default function Settings() {
              </div>
              
              <div className="pt-4 flex justify-end">
-                <button onClick={handleChangePassword} disabled={saving} className="btn-secondary text-red-400 hover:text-red-300 border-red-500/50 hover:border-red-500 hover:bg-red-500/10">
+                <button onClick={handleChangePassword} disabled={saving} className="btn-secondary text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 dark:border-red-500/50 dark:hover:border-red-500 dark:hover:bg-red-500/10">
                     Change Password
                 </button>
              </div>
@@ -469,21 +471,20 @@ export default function Settings() {
         </motion.div>
 
 
-
       </div>
 
       {/* License Section */}
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }} className="card">
          <div className="flex items-center gap-3 mb-6">
-            <div className="p-3 rounded-lg bg-gradient-to-r from-amber-500 to-amber-600">
+            <div className="p-3 rounded-lg bg-gradient-to-r from-amber-500 to-amber-600 shadow-lg shadow-amber-500/20">
               <KeyIcon size={24} className="text-white" />
             </div>
             <div>
-                <h3 className="text-lg font-semibold text-white">License & Activation</h3>
-                <p className="text-sm text-dark-400">Manage your software license</p>
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-white">License & Activation</h3>
+                <p className="text-sm text-gray-500 dark:text-dark-400">Manage your software license</p>
             </div>
             <div className="ml-auto">
-                <span className={`px-3 py-1 rounded-full text-xs font-medium ${licenseStatus?.licensed ? 'bg-green-500/10 text-green-500' : 'bg-red-500/10 text-red-500'}`}>
+                <span className={`px-3 py-1 rounded-full text-xs font-medium ${licenseStatus?.licensed ? 'bg-green-100 text-green-700 dark:bg-green-500/10 dark:text-green-500' : 'bg-red-100 text-red-700 dark:bg-red-500/10 dark:text-red-500'}`}>
                     {licenseStatus?.message || 'Checking...'}
                 </span>
             </div>
@@ -492,25 +493,25 @@ export default function Settings() {
          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-4">
                 <div>
-                   <label className="block text-sm font-medium text-dark-200 mb-2">Hardware ID</label>
+                   <label className="block text-sm font-medium text-gray-700 dark:text-dark-200 mb-2">Hardware ID</label>
                    <div className="flex gap-2">
                        <input 
                          type="text" 
                          value={hardwareID} 
                          readOnly 
-                         className="input flex-1 bg-dark-900 font-mono text-xs" 
+                         className="input flex-1 bg-gray-100 text-gray-600 text-xs font-mono dark:bg-dark-900 dark:text-gray-300"
                        />
-                       <button onClick={handleCopyHWID} className="p-2 hover:bg-dark-700 rounded-lg transition-colors text-dark-300">
+                       <button onClick={handleCopyHWID} className="p-2 hover:bg-gray-100 dark:hover:bg-dark-700 rounded-lg transition-colors text-gray-500 dark:text-dark-300">
                            <Copy size={20} />
                        </button>
                    </div>
-                   <p className="text-xs text-dark-500 mt-1">Please send this ID to support to get your license key.</p>
+                   <p className="text-xs text-gray-500 dark:text-dark-500 mt-1">Please send this ID to support to get your license key.</p>
                 </div>
             </div>
 
             <div className="space-y-4">
                <div>
-                  <label className="block text-sm font-medium text-dark-200 mb-2">Enter License Key</label>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-dark-200 mb-2">Enter License Key</label>
                   <input
                     type="text"
                     value={licenseKey}
@@ -533,15 +534,15 @@ export default function Settings() {
          </div>
       </motion.div>
 
-      <div className="flex justify-end pt-6 border-t border-white/10">
+      <div className="flex justify-end pt-6 border-t border-gray-200 dark:border-white/10">
       {/* Footer Actions or Global Save if needed */}
       </div>
 
       {/* Save Settings Button (Existing) */}
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="flex justify-between items-center bg-dark-800/50 p-4 rounded-lg border border-white/5">
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="flex justify-between items-center bg-white dark:bg-dark-800/50 p-4 rounded-lg border border-gray-200 dark:border-white/5 shadow-lg">
         <div>
-            <h4 className="text-white font-medium">App Configuration</h4>
-            <p className="text-sm text-dark-400">Save company details & app preferences</p>
+            <h4 className="text-gray-900 dark:text-white font-medium">App Configuration</h4>
+            <p className="text-sm text-gray-500 dark:text-dark-400">Save company details & app preferences</p>
         </div>
         <button onClick={handleSave} disabled={saving} className="btn-primary flex items-center gap-2">
           <Save size={20} />

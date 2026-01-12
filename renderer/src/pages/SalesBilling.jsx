@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ShoppingCart, Plus, Trash2, Search, Save, X, User, Printer } from 'lucide-react';
+import { ShoppingCart, Plus, Trash2, Search, Save, X, User, Printer, CreditCard, Banknote, Landmark } from 'lucide-react';
+import InlinePartyForm from '../components/InlinePartyForm';
 
 export default function SalesBilling() {
   const navigate = useNavigate();
@@ -12,8 +13,10 @@ export default function SalesBilling() {
   const [cart, setCart] = useState([]);
   const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [paymentMode, setPaymentMode] = useState('CASH');
+  const [paymentType, setPaymentType] = useState('CREDIT');
   const [discount, setDiscount] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [showCustomerForm, setShowCustomerForm] = useState(false);
 
   useEffect(() => {
     loadCustomers();
@@ -120,7 +123,12 @@ export default function SalesBilling() {
       return;
     }
 
-    setLoading(true);
+    if (paymentType === 'CREDIT' && !selectedCustomer) {
+      alert('Please select a customer for Credit sale');
+      setLoading(false);
+      return;
+    }
+
     try {
       const totals = calculateTotals();
       const saleData = {
@@ -131,7 +139,9 @@ export default function SalesBilling() {
         tax_amount: totals.totalTax,
         net_amount: totals.netAmount,
         payment_mode: paymentMode,
-        payment_status: 'PAID',
+        payment_status: paymentType === 'CASH' ? 'PAID' : 'PENDING',
+        payment_type: paymentType,
+        delivery_status: 'DELIVERED',
         items: cart
       };
 
@@ -152,6 +162,7 @@ export default function SalesBilling() {
       setCart([]);
       setSelectedCustomer(null);
       setDiscount(0);
+      setPaymentType('CASH');
       navigate('/sales');
     } catch (error) {
       console.error('Failed to save sale:', error);
@@ -190,7 +201,7 @@ export default function SalesBilling() {
         {/* Left: Product Search & Cart */}
         <div className="lg:col-span-2 space-y-6">
           {/* Product Search */}
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="card">
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="card relative z-20">
             <h3 className="text-lg font-semibold text-white mb-4">Add Products</h3>
             <div className="relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-dark-400" size={20} />
@@ -205,7 +216,7 @@ export default function SalesBilling() {
                 className="input pl-10 w-full"
               />
               {searchResults.length > 0 && (
-                <div className="absolute z-10 w-full mt-2 glass rounded-lg border border-white/10 max-h-60 overflow-y-auto custom-scrollbar">
+                <div className="absolute z-50 w-full mt-2 bg-white dark:bg-dark-800 border border-gray-200 dark:border-white/10 rounded-lg shadow-2xl max-h-60 overflow-y-auto custom-scrollbar">
                   {searchResults.map((product) => (
                     <button
                       key={product.id}
@@ -308,7 +319,7 @@ export default function SalesBilling() {
                 const customer = customers.find(c => c.id === parseInt(e.target.value));
                 setSelectedCustomer(customer);
               }}
-              className="input w-full"
+              className="input w-full mb-3"
             >
               <option value="">Walk-in Customer</option>
               {customers.map((customer) => (
@@ -317,6 +328,47 @@ export default function SalesBilling() {
                 </option>
               ))}
             </select>
+            <button
+              type="button"
+              onClick={() => setShowCustomerForm(true)}
+              className="btn-secondary w-full flex items-center justify-center gap-2"
+            >
+              <Plus size={18} />
+              Create New Customer
+            </button>
+          </motion.div>
+
+          {/* Payment Type Selection */}
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }} className="card">
+            <h3 className="text-lg font-semibold text-white mb-4">Payment Type</h3>
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setPaymentType('CASH')}
+                className={`p-4 rounded-lg border-2 transition-all ${
+                  paymentType === 'CASH'
+                    ? 'border-emerald-500 bg-emerald-500/10 text-emerald-400'
+                    : 'border-white/10 text-dark-300 hover:border-white/20'
+                }`}
+              >
+                <Banknote className="mx-auto mb-2" size={24} />
+                <span className="text-sm font-medium">Cash</span>
+                <p className="text-xs opacity-70 mt-1">Immediate payment</p>
+              </button>
+              <button
+                type="button"
+                onClick={() => setPaymentType('CREDIT')}
+                className={`p-4 rounded-lg border-2 transition-all ${
+                  paymentType === 'CREDIT'
+                    ? 'border-amber-500 bg-amber-500/10 text-amber-400'
+                    : 'border-white/10 text-dark-300 hover:border-white/20'
+                }`}
+              >
+                <CreditCard className="mx-auto mb-2" size={24} />
+                <span className="text-sm font-medium">Credit</span>
+                <p className="text-xs opacity-70 mt-1">Pay later</p>
+              </button>
+            </div>
           </motion.div>
 
           {/* Bill Summary */}
@@ -361,12 +413,24 @@ export default function SalesBilling() {
                 <option value="CASH">Cash</option>
                 <option value="CARD">Card</option>
                 <option value="UPI">UPI</option>
+                <option value="CHEQUE">Cheque</option>
                 <option value="CREDIT">Credit</option>
               </select>
             </div>
           </motion.div>
         </div>
       </div>
+
+      {/* Inline Customer Form Modal */}
+      <InlinePartyForm
+        isOpen={showCustomerForm}
+        onClose={() => setShowCustomerForm(false)}
+        type="customer"
+        onSuccess={(newCustomer) => {
+          loadCustomers();
+          setSelectedCustomer(newCustomer);
+        }}
+      />
     </div>
   );
 }

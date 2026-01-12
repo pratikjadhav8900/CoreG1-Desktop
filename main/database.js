@@ -5,6 +5,7 @@ const { app } = require('electron');
 
 let db = null;
 let SQL = null;
+let inTransaction = false;
 
 // Get database path
 function getDatabasePath() {
@@ -133,22 +134,84 @@ function queryOne(sql, params = []) {
 async function runInternalMigrations() {
     try {
         // Check if users table has email column
-        const result = db.exec("PRAGMA table_info(users)");
-        const columns = result[0].values.map(v => v[1]);
+        const usersResult = db.exec("PRAGMA table_info(users)");
+        const usersColumns = usersResult[0].values.map(v => v[1]);
 
-        if (!columns.includes('email')) {
+        if (!usersColumns.includes('email')) {
             console.log('Migrating: Adding email to users table...');
             db.run("ALTER TABLE users ADD COLUMN email TEXT");
         }
 
-        if (!columns.includes('phone')) {
+        if (!usersColumns.includes('phone')) {
             console.log('Migrating: Adding phone to users table...');
             db.run("ALTER TABLE users ADD COLUMN phone TEXT");
         }
 
-        if (!columns.includes('profile_picture')) {
+        if (!usersColumns.includes('profile_picture')) {
             console.log('Migrating: Adding profile_picture to users table...');
             db.run("ALTER TABLE users ADD COLUMN profile_picture TEXT");
+        }
+
+        // Check if sales table has new payment tracking columns
+        const salesResult = db.exec("PRAGMA table_info(sales)");
+        const salesColumns = salesResult[0].values.map(v => v[1]);
+
+        if (!salesColumns.includes('payment_type')) {
+            console.log('Migrating: Adding payment_type to sales table...');
+            db.run("ALTER TABLE sales ADD COLUMN payment_type TEXT DEFAULT 'CASH'");
+        }
+
+        if (!salesColumns.includes('delivery_status')) {
+            console.log('Migrating: Adding delivery_status to sales table...');
+            db.run("ALTER TABLE sales ADD COLUMN delivery_status TEXT DEFAULT 'DELIVERED'");
+        }
+
+        if (!salesColumns.includes('cash_received_status')) {
+            console.log('Migrating: Adding cash_received_status to sales table...');
+            db.run("ALTER TABLE sales ADD COLUMN cash_received_status TEXT DEFAULT 'RECEIVED'");
+        }
+
+        if (!salesColumns.includes('cash_received_date')) {
+            console.log('Migrating: Adding cash_received_date to sales table...');
+            db.run("ALTER TABLE sales ADD COLUMN cash_received_date DATE");
+        }
+
+        if (!salesColumns.includes('cheque_no')) {
+            console.log('Migrating: Adding cheque_no to sales table...');
+            db.run("ALTER TABLE sales ADD COLUMN cheque_no TEXT");
+        }
+
+        if (!salesColumns.includes('cheque_date')) {
+            console.log('Migrating: Adding cheque_date to sales table...');
+            db.run("ALTER TABLE sales ADD COLUMN cheque_date DATE");
+        }
+
+        if (!salesColumns.includes('cheque_bank')) {
+            console.log('Migrating: Adding cheque_bank to sales table...');
+            db.run("ALTER TABLE sales ADD COLUMN cheque_bank TEXT");
+        }
+
+        // Check if payment_entries table exists
+        const tablesResult = db.exec("SELECT name FROM sqlite_master WHERE type='table' AND name='payment_entries'");
+        if (!tablesResult || tablesResult.length === 0 || tablesResult[0].values.length === 0) {
+            console.log('Migrating: Creating payment_entries table...');
+            db.run(`
+                CREATE TABLE IF NOT EXISTS payment_entries (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    sale_id INTEGER NOT NULL,
+                    entry_type TEXT NOT NULL,
+                    amount REAL NOT NULL,
+                    entry_date DATE NOT NULL,
+                    cheque_no TEXT,
+                    cheque_date DATE,
+                    bank_name TEXT,
+                    remarks TEXT,
+                    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                    FOREIGN KEY (sale_id) REFERENCES sales(id) ON DELETE CASCADE
+                )
+            `);
+            db.run("CREATE INDEX idx_payment_entries_sale ON payment_entries(sale_id)");
+            db.run("CREATE INDEX idx_payment_entries_date ON payment_entries(entry_date)");
         }
 
         saveDatabase();
@@ -160,10 +223,18 @@ async function runInternalMigrations() {
 function execute(sql, params = []) {
     try {
         db.run(sql, params);
-        saveDatabase(); // Auto-save after each write
+
+        // Get last insert ID using queryOne which is safe
+        const res = queryOne('SELECT last_insert_rowid() as id');
+        const lastId = res ? res.id : 0;
+
+        // Only save if we're not in a transaction
+        if (!inTransaction) {
+            saveDatabase();
+        }
 
         return {
-            lastInsertRowid: db.exec('SELECT last_insert_rowid() as id')[0].values[0][0],
+            lastInsertRowid: lastId,
             changes: db.getRowsModified()
         };
     } catch (error) {
@@ -174,16 +245,29 @@ function execute(sql, params = []) {
 
 // Transaction support
 function transaction(callback) {
+    if (inTransaction) {
+        return callback();
+    }
+
+    inTransaction = true;
     try {
+        console.log('BEGIN TRANSACTION');
         db.run('BEGIN TRANSACTION');
         const result = callback();
+        console.log('COMMIT');
         db.run('COMMIT');
-        saveDatabase();
         return result;
     } catch (error) {
-        db.run('ROLLBACK');
-        console.error('Transaction error:', error);
+        console.error('Transaction Error caught, rolling back:', error.message);
+        try {
+            db.run('ROLLBACK');
+        } catch (rollbackError) {
+            console.error('Rollback error (transaction likely already closed):', rollbackError.message);
+        }
         throw error;
+    } finally {
+        inTransaction = false;
+        saveDatabase();
     }
 }
 

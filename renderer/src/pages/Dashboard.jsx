@@ -18,6 +18,7 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const [stats, setStats] = useState({
     todaySales: 0,
+    todayCredit: 0,
     monthSales: 0,
     lowStockCount: 0,
     expiringCount: 0
@@ -49,6 +50,15 @@ export default function Dashboard() {
       color: 'from-emerald-600 to-emerald-700',
       change: '+12.5%',
       trend: 'up'
+    },
+    {
+      title: 'Today\'s Credit',
+      value: `₹${stats.todayCredit.toLocaleString()}`,
+      icon: DollarSign,
+      color: 'from-amber-600 to-amber-700',
+      change: stats.todayCredit > 0 ? 'Pending' : 'All Clear',
+      trend: stats.todayCredit > 0 ? 'down' : 'up',
+      onClick: () => navigate('/credit-sales')
     },
     {
       title: 'Month Sales',
@@ -113,7 +123,8 @@ export default function Dashboard() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: index * 0.1 }}
-              className="card-hover"
+              className={`card-hover ${stat.onClick ? 'cursor-pointer' : ''}`}
+              onClick={stat.onClick}
             >
               <div className="flex items-start justify-between">
                 <div>

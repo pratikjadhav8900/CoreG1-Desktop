@@ -106,6 +106,13 @@ CREATE TABLE IF NOT EXISTS sales (
     net_amount REAL DEFAULT 0,
     payment_mode TEXT DEFAULT 'CASH',
     payment_status TEXT DEFAULT 'PAID',
+    payment_type TEXT DEFAULT 'CASH',
+    delivery_status TEXT DEFAULT 'DELIVERED',
+    cash_received_status TEXT DEFAULT 'RECEIVED',
+    cash_received_date DATE,
+    cheque_no TEXT,
+    cheque_date DATE,
+    cheque_bank TEXT,
     remarks TEXT,
     created_by INTEGER,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -236,6 +243,26 @@ CREATE TABLE IF NOT EXISTS settings (
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
+
+-- ============================================
+-- PAYMENT ENTRIES TABLE
+-- ============================================
+CREATE TABLE IF NOT EXISTS payment_entries (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    sale_id INTEGER NOT NULL,
+    entry_type TEXT NOT NULL,
+    amount REAL NOT NULL,
+    entry_date DATE NOT NULL,
+    cheque_no TEXT,
+    cheque_date DATE,
+    bank_name TEXT,
+    remarks TEXT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (sale_id) REFERENCES sales(id) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_payment_entries_sale ON payment_entries(sale_id);
+CREATE INDEX idx_payment_entries_date ON payment_entries(entry_date);
 
 -- ============================================
 -- AUDIT LOG TABLE
