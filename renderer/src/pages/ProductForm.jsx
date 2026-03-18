@@ -17,14 +17,27 @@ export default function ProductForm() {
     purchase_rate: '',
     sale_rate: '',
     gst_rate: '12',
-    reorder_level: '10'
+    reorder_level: '10',
+    hsn_code: '',
+    uqc: 'NOS'
   });
 
   useEffect(() => {
     if (id) {
       loadProduct();
+    } else {
+      loadNextCode();
     }
   }, [id]);
+
+  const loadNextCode = async () => {
+    try {
+      const nextCode = await window.electronAPI.products.getNextCode();
+      setFormData(prev => ({ ...prev, code: nextCode }));
+    } catch (error) {
+      console.error('Failed to load next code:', error);
+    }
+  };
 
   const loadProduct = async () => {
     try {
@@ -234,6 +247,41 @@ export default function ProductForm() {
                 className="input w-full"
                 placeholder="10"
               />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-dark-200 mb-2">
+                HSN Code
+              </label>
+              <input
+                type="text"
+                name="hsn_code"
+                value={formData.hsn_code}
+                onChange={handleChange}
+                className="input w-full"
+                placeholder="e.g., 300490"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-dark-200 mb-2">
+                UQC (Unit Quantity Code)
+              </label>
+              <select
+                name="uqc"
+                value={formData.uqc}
+                onChange={handleChange}
+                className="input w-full"
+              >
+                <option value="NOS">Numbers (NOS)</option>
+                <option value="BOX">Box (BOX)</option>
+                <option value="BTL">Bottle (BTL)</option>
+                <option value="STR">Strip (STR)</option>
+                <option value="PCS">Pieces (PCS)</option>
+                <option value="KGS">Kilograms (KGS)</option>
+                <option value="MLT">Millilitre (MLT)</option>
+                <option value="LTR">Litre (LTR)</option>
+              </select>
             </div>
           </div>
 

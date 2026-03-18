@@ -40,7 +40,7 @@ export default function CustomerList() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold text-gradient mb-2">Customers</h1>
-          <p className="text-dark-400">Manage customer database</p>
+          <p className="text-slate-500 dark:text-dark-400">Manage customer database</p>
         </div>
         <Link to="/customers/new" className="btn-primary flex items-center gap-2">
           <Plus size={20} />
@@ -49,9 +49,9 @@ export default function CustomerList() {
       </div>
 
       {/* Search */}
-      <div className="card">
+      <div className="card shadow-lg">
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-dark-400" size={20} />
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 dark:text-dark-400" size={20} />
           <input
             type="text"
             placeholder="Search customers by name or phone..."
@@ -91,25 +91,25 @@ export default function CustomerList() {
               <tbody>
                 {customers.map((customer) => (
                   <tr key={customer.id}>
-                    <td className="font-medium">{customer.name}</td>
+                    <td className="font-bold text-slate-800 dark:text-white">{customer.name}</td>
                     <td>{customer.phone || '-'}</td>
-                    <td>{customer.email || '-'}</td>
+                    <td className="text-slate-500 dark:text-dark-300">{customer.email || '-'}</td>
                     <td>{customer.city || '-'}</td>
-                    <td>₹{customer.credit_limit?.toFixed(2) || '0.00'}</td>
-                    <td className={customer.current_balance > 0 ? 'text-red-400' : 'text-emerald-400'}>
+                    <td className="text-slate-500 dark:text-dark-300 font-medium">₹{customer.credit_limit?.toFixed(2) || '0.00'}</td>
+                    <td className={customer.current_balance > 0 ? 'text-red-600 dark:text-red-400 font-black' : 'text-emerald-600 dark:text-emerald-400 font-bold'}>
                       ₹{customer.current_balance?.toFixed(2) || '0.00'}
                     </td>
                     <td>
                       <div className="flex items-center gap-2">
                         <Link
                           to={`/customers/edit/${customer.id}`}
-                          className="p-2 rounded-lg hover:bg-white/5 text-primary-400 hover:text-primary-300 transition-colors"
+                          className="p-2 rounded-lg hover:bg-primary-500/10 dark:hover:bg-white/5 text-primary-600 dark:text-primary-400 transition-colors"
                         >
                           <Edit size={18} />
                         </Link>
                         <button
                           onClick={() => handleDelete(customer.id)}
-                          className="p-2 rounded-lg hover:bg-white/5 text-red-400 hover:text-red-300 transition-colors"
+                          className="p-2 rounded-lg hover:bg-red-500/10 dark:hover:bg-white/5 text-red-600 dark:text-red-400 transition-colors"
                         >
                           <Trash2 size={18} />
                         </button>

@@ -18,6 +18,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
         update: (id, data) => ipcRenderer.invoke('products:update', id, data),
         delete: (id) => ipcRenderer.invoke('products:delete', id),
         search: (query) => ipcRenderer.invoke('products:search', query),
+        getWithInventory: (filters) => ipcRenderer.invoke('products:getWithInventory', filters),
     },
 
     // Sales
@@ -83,9 +84,15 @@ contextBridge.exposeInMainWorld('electronAPI', {
         purchases: (filters) => ipcRenderer.invoke('reports:purchases', filters),
         inventory: (filters) => ipcRenderer.invoke('reports:inventory', filters),
         gst: (filters) => ipcRenderer.invoke('reports:gst', filters),
+        gstr1: (filters) => ipcRenderer.invoke('reports:gstr1', filters),
+        gstr3b: (filters) => ipcRenderer.invoke('reports:gstr3b', filters),
+        hsnSummary: (filters) => ipcRenderer.invoke('reports:hsnSummary', filters),
+        detailedTax: (filters) => ipcRenderer.invoke('reports:detailedTax', filters),
         profitLoss: (filters) => ipcRenderer.invoke('reports:profitLoss', filters),
         exportPDF: (reportType, data) => ipcRenderer.invoke('reports:exportPDF', reportType, data),
         exportExcel: (reportType, data) => ipcRenderer.invoke('reports:exportExcel', reportType, data),
+        brandSales: (filters) => ipcRenderer.invoke('reports:brandSales', filters),
+        brandStock: () => ipcRenderer.invoke('reports:brandStock'),
     },
 
     // Dashboard
@@ -93,6 +100,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
         getStats: () => ipcRenderer.invoke('dashboard:getStats'),
         getSalesChart: (period) => ipcRenderer.invoke('dashboard:getSalesChart', period),
         getTopProducts: (limit) => ipcRenderer.invoke('dashboard:getTopProducts', limit),
+        getBrandSales: () => ipcRenderer.invoke('dashboard:getBrandSales'),
     },
 
     // Settings
@@ -123,6 +131,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
         check: () => ipcRenderer.invoke('license:check'),
         activate: (key) => ipcRenderer.invoke('license:activate', key),
         getHardwareID: () => ipcRenderer.invoke('license:getHardwareID'),
+        getRawHardwareID: () => ipcRenderer.invoke('license:getRawHardwareID'),
         deactivate: () => ipcRenderer.invoke('license:deactivate'),
     },
 
@@ -145,6 +154,16 @@ contextBridge.exposeInMainWorld('electronAPI', {
     // Print operations
     print: {
         invoice: (saleId) => ipcRenderer.invoke('print:invoice', saleId),
+    },
+
+    // Expenses
+    expenses: {
+        getAll: (filters) => ipcRenderer.invoke('expenses:getAll', filters),
+        getById: (id) => ipcRenderer.invoke('expenses:getById', id),
+        create: (data) => ipcRenderer.invoke('expenses:create', data),
+        update: (id, data) => ipcRenderer.invoke('expenses:update', id, data),
+        delete: (id) => ipcRenderer.invoke('expenses:delete', id),
+        getCategories: () => ipcRenderer.invoke('expenses:getCategories'),
     },
 
     // User Management

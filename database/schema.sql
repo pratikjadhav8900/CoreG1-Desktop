@@ -17,6 +17,8 @@ CREATE TABLE IF NOT EXISTS products (
     gst_rate REAL DEFAULT 0,
     reorder_level INTEGER DEFAULT 10,
     barcode TEXT UNIQUE,
+    hsn_code TEXT,
+    uqc TEXT DEFAULT 'NOS',
     is_active INTEGER DEFAULT 1,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -113,6 +115,8 @@ CREATE TABLE IF NOT EXISTS sales (
     cheque_no TEXT,
     cheque_date DATE,
     cheque_bank TEXT,
+    referred_by TEXT,
+    referral_share REAL DEFAULT 0,
     remarks TEXT,
     created_by INTEGER,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -134,6 +138,8 @@ CREATE TABLE IF NOT EXISTS sale_items (
     batch_no TEXT,
     quantity REAL NOT NULL,
     rate REAL NOT NULL,
+    margin_percent REAL DEFAULT 0,
+    sale_rate REAL DEFAULT 0,
     discount REAL DEFAULT 0,
     tax_rate REAL DEFAULT 0,
     amount REAL NOT NULL,
@@ -282,6 +288,23 @@ CREATE TABLE IF NOT EXISTS audit_log (
 
 CREATE INDEX idx_audit_log_user ON audit_log(user_id);
 CREATE INDEX idx_audit_log_date ON audit_log(created_at);
+
+-- ============================================
+-- EXPENSES TABLE
+-- ============================================
+CREATE TABLE IF NOT EXISTS expenses (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    expense_date DATE NOT NULL,
+    category TEXT NOT NULL,
+    description TEXT,
+    amount REAL NOT NULL,
+    payment_mode TEXT DEFAULT 'CASH',
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX idx_expenses_date ON expenses(expense_date);
+CREATE INDEX idx_expenses_category ON expenses(category);
 
 -- ============================================
 -- TRIGGERS FOR UPDATED_AT

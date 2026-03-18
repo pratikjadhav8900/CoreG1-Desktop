@@ -12,7 +12,9 @@ export default function Settings() {
     invoice_prefix: 'INV',
     currency_symbol: '₹',
     low_stock_days: '30',
-    expiry_alert_days: '30'
+    expiry_alert_days: '30',
+    monthlySalesTarget: '100000',
+    yearlySalesTarget: '1200000'
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -63,8 +65,8 @@ export default function Settings() {
         const status = await window.electronAPI.license.check();
         setLicenseStatus(status);
         
-        const hwid = await window.electronAPI.license.getHardwareID();
-        setHardwareID(hwid);
+        const hwid = await window.electronAPI.license.getRawHardwareID();
+        setHardwareID(hwid || 'N/A');
     } catch (error) {
         console.error('Failed to load license info:', error);
     }
@@ -208,34 +210,34 @@ export default function Settings() {
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold text-gradient mb-2">Settings</h1>
-        <p className="text-gray-500 dark:text-dark-400">Configure application settings</p>
+        <p className="text-slate-500 dark:text-dark-400">Configure application settings</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Company Information */}
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="card">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="p-3 rounded-lg bg-gradient-to-r from-primary-600 to-primary-700 shadow-lg shadow-primary-500/20">
+          <div className="flex items-center gap-4 mb-6">
+            <div className="p-3 rounded-2xl bg-gradient-to-br from-primary-500 to-primary-700 shadow-lg shadow-primary-500/25">
               <Building2 size={24} className="text-white" />
             </div>
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Company Information</h3>
+            <h3 className="text-xl font-black text-slate-800 dark:text-white tracking-tight">Company Info</h3>
           </div>
 
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-dark-200 mb-2">Company Name</label>
+              <label className="block text-[10px] font-black text-slate-500 dark:text-dark-200 mb-2 uppercase tracking-widest">Company Name</label>
               <input
                 type="text"
                 name="company_name"
                 value={settings.company_name}
                 onChange={handleChange}
-                className="input w-full"
+                className="input w-full font-bold text-slate-800"
                 placeholder="CoreG1"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-dark-200 mb-2">Address</label>
+              <label className="block text-[10px] font-black text-slate-500 dark:text-dark-200 mb-2 uppercase tracking-widest">Address</label>
               <textarea
                 name="company_address"
                 value={settings.company_address}
@@ -246,38 +248,40 @@ export default function Settings() {
               />
             </div>
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-dark-200 mb-2">Phone</label>
-              <input
-                type="tel"
-                name="company_phone"
-                value={settings.company_phone}
-                onChange={handleChange}
-                className="input w-full"
-                placeholder="+91 1234567890"
-              />
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-[10px] font-black text-slate-500 dark:text-dark-200 mb-2 uppercase tracking-widest">Phone</label>
+                <input
+                  type="tel"
+                  name="company_phone"
+                  value={settings.company_phone}
+                  onChange={handleChange}
+                  className="input w-full"
+                  placeholder="+91 1234567890"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-black text-slate-500 dark:text-dark-200 mb-2 uppercase tracking-widest">Email</label>
+                <input
+                  type="email"
+                  name="company_email"
+                  value={settings.company_email}
+                  onChange={handleChange}
+                  className="input w-full"
+                  placeholder="info@davaw.com"
+                />
+              </div>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-dark-200 mb-2">Email</label>
-              <input
-                type="email"
-                name="company_email"
-                value={settings.company_email}
-                onChange={handleChange}
-                className="input w-full"
-                placeholder="info@davaw.com"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-dark-200 mb-2">GST Number</label>
+              <label className="block text-[10px] font-black text-slate-500 dark:text-dark-200 mb-2 uppercase tracking-widest">GST Number</label>
               <input
                 type="text"
                 name="company_gst"
                 value={settings.company_gst}
                 onChange={handleChange}
-                className="input w-full"
+                className="input w-full font-mono"
                 placeholder="27XXXXX1234X1ZX"
               />
             </div>
@@ -286,40 +290,40 @@ export default function Settings() {
 
         {/* Application Settings */}
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="card">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="p-3 rounded-lg bg-gradient-to-r from-cyan-600 to-cyan-700 shadow-lg shadow-cyan-500/20">
+          <div className="flex items-center gap-4 mb-6">
+            <div className="p-3 rounded-2xl bg-gradient-to-br from-cyan-500 to-cyan-700 shadow-lg shadow-cyan-500/25">
               <SettingsIcon size={24} className="text-white" />
             </div>
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Application Settings</h3>
+            <h3 className="text-xl font-black text-slate-800 dark:text-white tracking-tight">App Preferences</h3>
           </div>
 
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-dark-200 mb-2">Invoice Prefix</label>
+              <label className="block text-[10px] font-black text-slate-500 dark:text-dark-200 mb-2 uppercase tracking-widest">Invoice Prefix</label>
               <input
                 type="text"
                 name="invoice_prefix"
                 value={settings.invoice_prefix}
                 onChange={handleChange}
-                className="input w-full"
+                className="input w-full font-bold"
                 placeholder="INV"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-dark-200 mb-2">Currency Symbol</label>
+              <label className="block text-[10px] font-black text-slate-500 dark:text-dark-200 mb-2 uppercase tracking-widest">Currency Symbol</label>
               <input
                 type="text"
                 name="currency_symbol"
                 value={settings.currency_symbol}
                 onChange={handleChange}
-                className="input w-full"
+                className="input w-full font-bold text-center text-lg"
                 placeholder="₹"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-dark-200 mb-2">Low Stock Alert (days)</label>
+              <label className="block text-[10px] font-black text-slate-500 dark:text-dark-200 mb-2 uppercase tracking-widest">Low Stock Alert (days)</label>
               <input
                 type="number"
                 name="low_stock_days"
@@ -331,7 +335,7 @@ export default function Settings() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-dark-200 mb-2">Expiry Alert (days before)</label>
+              <label className="block text-[10px] font-black text-slate-500 dark:text-dark-200 mb-2 uppercase tracking-widest">Expiry Alert (days before)</label>
               <input
                 type="number"
                 name="expiry_alert_days"
@@ -350,11 +354,11 @@ export default function Settings() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* User Profile */}
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="card">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="p-3 rounded-lg bg-gradient-to-r from-purple-600 to-purple-700 shadow-lg shadow-purple-500/20">
+          <div className="flex items-center gap-4 mb-6">
+            <div className="p-3 rounded-2xl bg-gradient-to-br from-purple-500 to-purple-700 shadow-lg shadow-purple-500/25">
               <SettingsIcon size={24} className="text-white" />
             </div>
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">User Profile</h3>
+            <h3 className="text-xl font-black text-slate-800 dark:text-white tracking-tight">User Profile</h3>
           </div>
 
           <div className="space-y-6">
@@ -383,17 +387,17 @@ export default function Settings() {
 
              <div className="space-y-4">
                 <div>
-                   <label className="block text-sm font-medium text-gray-700 dark:text-dark-200 mb-2">Full Name</label>
+                   <label className="block text-[10px] font-black text-slate-500 dark:text-dark-200 mb-2 uppercase tracking-widest">Full Name</label>
                    <input
                      type="text"
                      value={profile.fullName}
                      onChange={(e) => setProfile({...profile, fullName: e.target.value})}
-                     className="input w-full"
+                     className="input w-full font-bold text-slate-800"
                      placeholder="Administrator"
                    />
                 </div>
                 <div>
-                   <label className="block text-sm font-medium text-gray-700 dark:text-dark-200 mb-2">Email (Display Only)</label>
+                   <label className="block text-[10px] font-black text-slate-500 dark:text-dark-200 mb-2 uppercase tracking-widest">Email (Display Only)</label>
                    <input
                      type="email"
                      value={profile.email}
@@ -403,7 +407,7 @@ export default function Settings() {
                    />
                 </div>
                 <div>
-                   <label className="block text-sm font-medium text-gray-700 dark:text-dark-200 mb-2">Phone (Display Only)</label>
+                   <label className="block text-[10px] font-black text-slate-500 dark:text-dark-200 mb-2 uppercase tracking-widest">Phone (Display Only)</label>
                    <input
                      type="tel"
                      value={profile.phone}
@@ -423,16 +427,16 @@ export default function Settings() {
 
         {/* Security / Password */}
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }} className="card">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="p-3 rounded-lg bg-gradient-to-r from-red-600 to-red-700 shadow-lg shadow-red-500/20">
+          <div className="flex items-center gap-4 mb-6">
+            <div className="p-3 rounded-2xl bg-gradient-to-br from-red-500 to-red-700 shadow-lg shadow-red-500/25">
               <SettingsIcon size={24} className="text-white" />
             </div>
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Security</h3>
+            <h3 className="text-xl font-black text-slate-800 dark:text-white tracking-tight">Security</h3>
           </div>
 
           <div className="space-y-4">
              <div>
-               <label className="block text-sm font-medium text-gray-700 dark:text-dark-200 mb-2">Current Password</label>
+               <label className="block text-[10px] font-black text-slate-500 dark:text-dark-200 mb-2 uppercase tracking-widest">Current Password</label>
                <input
                  type="password"
                  value={password.current}
@@ -442,7 +446,7 @@ export default function Settings() {
                />
              </div>
              <div>
-               <label className="block text-sm font-medium text-gray-700 dark:text-dark-200 mb-2">New Password</label>
+               <label className="block text-[10px] font-black text-slate-500 dark:text-dark-200 mb-2 uppercase tracking-widest">New Password</label>
                <input
                  type="password"
                  value={password.new}
@@ -452,7 +456,7 @@ export default function Settings() {
                />
              </div>
              <div>
-               <label className="block text-sm font-medium text-gray-700 dark:text-dark-200 mb-2">Confirm Password</label>
+               <label className="block text-[10px] font-black text-slate-500 dark:text-dark-200 mb-2 uppercase tracking-widest">Confirm Password</label>
                <input
                  type="password"
                  value={password.confirm}
@@ -493,7 +497,7 @@ export default function Settings() {
          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-4">
                 <div>
-                   <label className="block text-sm font-medium text-gray-700 dark:text-dark-200 mb-2">Hardware ID</label>
+                   <label className="block text-[10px] font-black text-slate-500 dark:text-dark-200 mb-2 uppercase tracking-widest">Hardware ID</label>
                    <div className="flex gap-2">
                        <input 
                          type="text" 
@@ -538,15 +542,15 @@ export default function Settings() {
       {/* Footer Actions or Global Save if needed */}
       </div>
 
-      {/* Save Settings Button (Existing) */}
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="flex justify-between items-center bg-white dark:bg-dark-800/50 p-4 rounded-lg border border-gray-200 dark:border-white/5 shadow-lg">
+      {/* Save Settings Button */}
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }} className="flex justify-between items-center bg-gradient-to-r from-primary-500/10 to-purple-500/10 dark:from-primary-500/20 dark:to-purple-500/20 backdrop-blur-xl p-6 rounded-2xl border-2 border-primary-500/30 dark:border-primary-500/50 shadow-xl">
         <div>
-            <h4 className="text-gray-900 dark:text-white font-medium">App Configuration</h4>
-            <p className="text-sm text-gray-500 dark:text-dark-400">Save company details & app preferences</p>
+            <h4 className="text-slate-900 dark:text-white font-black uppercase tracking-tight text-lg">App Configuration</h4>
+            <p className="text-sm font-semibold text-slate-600 dark:text-dark-300 mt-1">Save company details & app preferences</p>
         </div>
-        <button onClick={handleSave} disabled={saving} className="btn-primary flex items-center gap-2">
-          <Save size={20} />
-          {saving ? 'Saving...' : 'Save Settings'}
+        <button onClick={handleSave} disabled={saving} className="btn-primary flex items-center gap-3 px-8 py-3 text-base">
+          <Save size={22} />
+          <span className="font-black uppercase tracking-wider">{saving ? 'Saving...' : 'Save Settings'}</span>
         </button>
       </motion.div>
     </div>

@@ -67,14 +67,14 @@ export default function CustomerForm() {
         <h1 className="text-3xl font-bold text-gradient mb-2">
           {id ? 'Edit Customer' : 'Add New Customer'}
         </h1>
-        <p className="text-dark-400">Fill in the customer details below</p>
+        <p className="text-slate-500 dark:text-dark-400">Fill in the customer details below</p>
       </div>
 
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="card">
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <label className="block text-sm font-medium text-dark-200 mb-2">Customer Name *</label>
+              <label className="block text-sm font-bold text-slate-600 dark:text-dark-200 mb-2 uppercase tracking-wide text-[10px]">Customer Name *</label>
               <input
                 type="text"
                 name="name"
@@ -87,7 +87,7 @@ export default function CustomerForm() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-dark-200 mb-2">Phone</label>
+              <label className="block text-sm font-bold text-slate-600 dark:text-dark-200 mb-2 uppercase tracking-wide text-[10px]">Phone</label>
               <input
                 type="tel"
                 name="phone"
@@ -99,7 +99,7 @@ export default function CustomerForm() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-dark-200 mb-2">Email</label>
+              <label className="block text-sm font-bold text-slate-600 dark:text-dark-200 mb-2 uppercase tracking-wide text-[10px]">Email</label>
               <input
                 type="email"
                 name="email"
@@ -111,7 +111,7 @@ export default function CustomerForm() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-dark-200 mb-2">City</label>
+              <label className="block text-sm font-bold text-slate-600 dark:text-dark-200 mb-2 uppercase tracking-wide text-[10px]">City</label>
               <input
                 type="text"
                 name="city"
@@ -123,7 +123,7 @@ export default function CustomerForm() {
             </div>
 
             <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-dark-200 mb-2">Address</label>
+              <label className="block text-sm font-bold text-slate-600 dark:text-dark-200 mb-2 uppercase tracking-wide text-[10px]">Address</label>
               <textarea
                 name="address"
                 value={formData.address}
@@ -135,7 +135,7 @@ export default function CustomerForm() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-dark-200 mb-2">GST Number</label>
+              <label className="block text-sm font-bold text-slate-600 dark:text-dark-200 mb-2 uppercase tracking-wide text-[10px]">GST Number</label>
               <input
                 type="text"
                 name="gst_no"
@@ -147,7 +147,7 @@ export default function CustomerForm() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-dark-200 mb-2">Credit Limit</label>
+              <label className="block text-sm font-bold text-slate-600 dark:text-dark-200 mb-2 uppercase tracking-wide text-[10px]">Credit Limit</label>
               <input
                 type="number"
                 step="0.01"
@@ -161,7 +161,7 @@ export default function CustomerForm() {
 
             {!id && (
               <div>
-                <label className="block text-sm font-medium text-dark-200 mb-2">Opening Balance</label>
+                <label className="block text-sm font-bold text-slate-600 dark:text-dark-200 mb-2 uppercase tracking-wide text-[10px]">Opening Balance</label>
                 <input
                   type="number"
                   step="0.01"
@@ -175,7 +175,7 @@ export default function CustomerForm() {
             )}
           </div>
 
-          <div className="flex items-center gap-4 pt-4 border-t border-white/10">
+          <div className="flex items-center gap-4 pt-4 border-t border-slate-100 dark:border-white/10">
             <button type="submit" disabled={loading} className="btn-primary flex items-center gap-2">
               <Save size={20} />
               {loading ? 'Saving...' : 'Save Customer'}

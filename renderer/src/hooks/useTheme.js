@@ -1,31 +1,14 @@
-import { useState, useEffect } from 'react';
+import { useEffect } from 'react';
 
 export default function useTheme() {
-    const [theme, setTheme] = useState(() => {
-        // Check localStorage first
-        if (localStorage.getItem('theme')) {
-            return localStorage.getItem('theme');
-        }
-        // Default to light as per user request
-        return 'light';
-    });
-
     useEffect(() => {
         const root = window.document.documentElement;
-        root.classList.remove('light', 'dark');
+        root.classList.remove('light');
+        root.classList.add('dark');
+        localStorage.setItem('theme', 'dark');
+    }, []);
 
-        if (theme === 'dark') {
-            root.classList.add('dark');
-        } else {
-            root.classList.add('light'); // Optional, but good for explicit styling
-        }
+    const toggleTheme = () => { };
 
-        localStorage.setItem('theme', theme);
-    }, [theme]);
-
-    const toggleTheme = () => {
-        setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
-    };
-
-    return { theme, toggleTheme };
+    return { theme: 'dark', toggleTheme };
 }

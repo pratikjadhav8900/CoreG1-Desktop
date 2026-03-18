@@ -6,6 +6,7 @@ const { app } = require('electron');
 let db = null;
 let SQL = null;
 let inTransaction = false;
+let saveTimer = null;
 
 // Get database path
 function getDatabasePath() {
@@ -65,8 +66,12 @@ async function setupDatabase() {
     }
 }
 
-// Save database to file
-function saveDatabase() {
+// Flush database to disk immediately (use for app close / backup)
+function flushDatabase() {
+    if (saveTimer) {
+        clearTimeout(saveTimer);
+        saveTimer = null;
+    }
     try {
         const dbPath = getDatabasePath();
         const data = db.export();
@@ -76,6 +81,22 @@ function saveDatabase() {
         console.error('Error saving database:', error);
         throw error;
     }
+}
+
+// Debounced save – batches rapid writes into a single disk flush
+function saveDatabase() {
+    if (saveTimer) clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+        saveTimer = null;
+        try {
+            const dbPath = getDatabasePath();
+            const data = db.export();
+            const buffer = Buffer.from(data);
+            fs.writeFileSync(dbPath, buffer);
+        } catch (error) {
+            console.error('Error saving database (deferred):', error);
+        }
+    }, 500);
 }
 
 // Insert default data
@@ -191,6 +212,44 @@ async function runInternalMigrations() {
             db.run("ALTER TABLE sales ADD COLUMN cheque_bank TEXT");
         }
 
+        if (!salesColumns.includes('referred_by')) {
+            console.log('Migrating: Adding referred_by to sales table...');
+            db.run("ALTER TABLE sales ADD COLUMN referred_by TEXT");
+        }
+
+        if (!salesColumns.includes('referral_share')) {
+            console.log('Migrating: Adding referral_share to sales table...');
+            db.run("ALTER TABLE sales ADD COLUMN referral_share REAL DEFAULT 0");
+        }
+
+        // Check if purchase_items table has margin_percent and sale_rate columns
+        const piResult = db.exec("PRAGMA table_info(purchase_items)");
+        const piColumns = piResult[0].values.map(v => v[1]);
+
+        if (!piColumns.includes('margin_percent')) {
+            console.log('Migrating: Adding margin_percent to purchase_items table...');
+            db.run("ALTER TABLE purchase_items ADD COLUMN margin_percent REAL DEFAULT 0");
+        }
+
+        if (!piColumns.includes('sale_rate')) {
+            console.log('Migrating: Adding sale_rate to purchase_items table...');
+            db.run("ALTER TABLE purchase_items ADD COLUMN sale_rate REAL DEFAULT 0");
+        }
+
+        // Check if products table has HSN code and UQC columns
+        const productsResult = db.exec("PRAGMA table_info(products)");
+        const productsColumns = productsResult[0].values.map(v => v[1]);
+
+        if (!productsColumns.includes('hsn_code')) {
+            console.log('Migrating: Adding hsn_code to products table...');
+            db.run("ALTER TABLE products ADD COLUMN hsn_code TEXT");
+        }
+
+        if (!productsColumns.includes('uqc')) {
+            console.log('Migrating: Adding uqc to products table...');
+            db.run("ALTER TABLE products ADD COLUMN uqc TEXT DEFAULT 'NOS'");
+        }
+
         // Check if payment_entries table exists
         const tablesResult = db.exec("SELECT name FROM sqlite_master WHERE type='table' AND name='payment_entries'");
         if (!tablesResult || tablesResult.length === 0 || tablesResult[0].values.length === 0) {
@@ -214,7 +273,35 @@ async function runInternalMigrations() {
             db.run("CREATE INDEX idx_payment_entries_date ON payment_entries(entry_date)");
         }
 
+        // Check if expenses table exists
+        const expensesTableResult = db.exec("SELECT name FROM sqlite_master WHERE type='table' AND name='expenses'");
+        if (!expensesTableResult || expensesTableResult.length === 0 || expensesTableResult[0].values.length === 0) {
+            console.log('Migrating: Creating expenses table...');
+            db.run(`
+                CREATE TABLE IF NOT EXISTS expenses (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    expense_date DATE NOT NULL,
+                    category TEXT NOT NULL,
+                    description TEXT,
+                    amount REAL NOT NULL,
+                    payment_mode TEXT DEFAULT 'CASH',
+                    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+                )
+            `);
+            db.run("CREATE INDEX idx_expenses_date ON expenses(expense_date)");
+            db.run("CREATE INDEX idx_expenses_category ON expenses(category)");
+        }
+
+        // Fix any existing negative inventory quantities (data integrity repair)
+        const negativeInventory = db.exec("SELECT COUNT(*) as cnt FROM inventory WHERE quantity < 0");
+        if (negativeInventory && negativeInventory[0] && negativeInventory[0].values[0][0] > 0) {
+            console.log('Migrating: Fixing negative inventory quantities...');
+            db.run("UPDATE inventory SET quantity = 0 WHERE quantity < 0");
+        }
+
         saveDatabase();
+
     } catch (error) {
         console.error('Migration error:', error);
     }
@@ -300,7 +387,7 @@ function backupDatabase() {
 // Close database
 function closeDatabase() {
     if (db) {
-        saveDatabase();
+        flushDatabase(); // Force immediate flush before closing
         db.close();
         console.log('✓ Database connection closed');
     }
@@ -308,12 +395,13 @@ function closeDatabase() {
 
 module.exports = {
     setupDatabase,
-    getDatabase: () => ({ db, query, queryOne, execute, transaction, saveDatabase }),
+    getDatabase: () => ({ db, query, queryOne, execute, transaction, saveDatabase, flushDatabase }),
     query,
     queryOne,
     execute,
     transaction,
     backupDatabase,
     closeDatabase,
+    flushDatabase,
     getDb: () => db
 };

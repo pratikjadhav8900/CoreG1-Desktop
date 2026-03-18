@@ -43,7 +43,7 @@ export default function ProductList() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold text-gradient mb-2">Products</h1>
-          <p className="text-dark-400">Manage your product inventory</p>
+          <p className="text-slate-500 dark:text-dark-400">Manage your product inventory</p>
         </div>
         <Link to="/products/new" className="btn-primary flex items-center gap-2">
           <Plus size={20} />
@@ -52,9 +52,9 @@ export default function ProductList() {
       </div>
 
       {/* Search */}
-      <div className="card">
+      <div className="card shadow-lg">
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-dark-400" size={20} />
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 dark:text-dark-400" size={20} />
           <input
             type="text"
             placeholder="Search products by name or code..."
@@ -87,6 +87,7 @@ export default function ProductList() {
               <thead>
                 <tr>
                   <th>Code</th>
+                  <th>HSN</th>
                   <th>Name</th>
                   <th>Category</th>
                   <th>MRP</th>
@@ -99,6 +100,7 @@ export default function ProductList() {
                 {products.map((product) => (
                   <tr key={product.id}>
                     <td className="font-mono">{product.code}</td>
+                    <td className="text-sm text-dark-400">{product.hsn_code || '-'}</td>
                     <td className="font-medium">{product.name}</td>
                     <td>{product.category || '-'}</td>
                     <td>₹{product.mrp?.toFixed(2)}</td>
@@ -110,13 +112,13 @@ export default function ProductList() {
                       <div className="flex items-center gap-2">
                         <Link
                           to={`/products/edit/${product.id}`}
-                          className="p-2 rounded-lg hover:bg-white/5 text-primary-400 hover:text-primary-300 transition-colors"
+                          className="p-2 rounded-lg hover:bg-primary-500/10 dark:hover:bg-white/5 text-primary-600 dark:text-primary-400 transition-colors"
                         >
                           <Edit size={18} />
                         </Link>
                         <button
                           onClick={() => handleDelete(product.id)}
-                          className="p-2 rounded-lg hover:bg-white/5 text-red-400 hover:text-red-300 transition-colors"
+                          className="p-2 rounded-lg hover:bg-red-500/10 dark:hover:bg-white/5 text-red-600 dark:text-red-400 transition-colors"
                         >
                           <Trash2 size={18} />
                         </button>

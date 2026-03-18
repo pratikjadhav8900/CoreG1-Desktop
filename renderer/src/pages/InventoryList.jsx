@@ -56,7 +56,7 @@ export default function InventoryList() {
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold text-gradient mb-2">Inventory Management</h1>
-        <p className="text-dark-400">Track stock levels and manage inventory</p>
+        <p className="text-slate-500 dark:text-dark-400">Track stock levels and manage inventory</p>
       </div>
 
       {/* Tabs */}
@@ -67,15 +67,15 @@ export default function InventoryList() {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-3 px-6 py-3 rounded-lg transition-all duration-200 ${
+              className={`flex items-center gap-3 px-8 py-3.5 rounded-xl transition-all duration-300 ${
                 activeTab === tab.id
-                  ? 'bg-gradient-to-r from-primary-600 to-primary-700 text-white shadow-lg shadow-primary-500/50'
-                  : 'glass glass-hover text-dark-300'
+                  ? 'bg-primary-500 text-white shadow-lg shadow-primary-500/30'
+                  : 'bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-500 dark:text-dark-300 hover:bg-slate-50 dark:hover:bg-white/10 hover:border-primary-500/50'
               }`}
             >
-              <Icon size={20} />
-              <span className="font-medium">{tab.label}</span>
-              <span className={`badge ${activeTab === tab.id ? 'bg-white/20' : 'badge-info'}`}>
+              <Icon size={20} className={activeTab === tab.id ? 'text-white' : 'text-slate-400 dark:text-dark-400'} />
+              <span className="font-bold tracking-tight">{tab.label}</span>
+              <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${activeTab === tab.id ? 'bg-white/20 text-white' : 'bg-primary-500/10 text-primary-600'}`}>
                 {tab.count}
               </span>
             </button>
@@ -101,8 +101,8 @@ export default function InventoryList() {
                 <tr>
                   <th>Product Code</th>
                   <th>Product Name</th>
-                  {activeTab === 'all' && <th>Batch No</th>}
-                  {activeTab === 'all' && <th>Expiry Date</th>}
+                  {(activeTab === 'all' || activeTab === 'low') && <th>Batch No</th>}
+                  {(activeTab === 'all' || activeTab === 'low') && <th>Expiry Date</th>}
                   <th>Quantity</th>
                   {activeTab === 'low' && <th>Reorder Level</th>}
                   {activeTab === 'expiring' && <th>Days to Expiry</th>}
@@ -115,12 +115,12 @@ export default function InventoryList() {
                   const daysToExpiry = item.expiry_date ? Math.ceil((new Date(item.expiry_date) - new Date()) / (1000 * 60 * 60 * 24)) : null;
                   
                   return (
-                    <tr key={index}>
-                      <td className="font-mono">{item.product_code || item.code}</td>
-                      <td className="font-medium">{item.product_name || item.name}</td>
-                      {activeTab === 'all' && <td>{item.batch_no || '-'}</td>}
-                      {activeTab === 'all' && <td>{item.expiry_date || '-'}</td>}
-                      <td className="font-semibold">{item.quantity || item.total_stock || 0}</td>
+                    <tr key={index} className="hover:bg-slate-50/50 dark:hover:bg-white/5 transition-colors">
+                      <td className="font-mono text-slate-500 dark:text-dark-400 text-xs font-bold">{item.product_code || item.code}</td>
+                      <td className="font-bold text-slate-800 dark:text-white">{item.product_name || item.name}</td>
+                      {(activeTab === 'all' || activeTab === 'low') && <td className="text-slate-500 dark:text-dark-300 font-mono text-xs">{item.batch_no || '-'}</td>}
+                      {(activeTab === 'all' || activeTab === 'low') && <td className="text-slate-500 dark:text-dark-300">{item.expiry_date || '-'}</td>}
+                      <td className="font-black text-slate-900 dark:text-white">{item.quantity}</td>
                       {activeTab === 'low' && <td>{item.reorder_level}</td>}
                       {activeTab === 'expiring' && <td>{daysToExpiry} days</td>}
                       <td>

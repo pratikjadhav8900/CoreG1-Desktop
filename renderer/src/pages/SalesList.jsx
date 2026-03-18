@@ -128,14 +128,14 @@ export default function SalesList() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-gradient mb-2">Sales History</h1>
-          <p className="text-dark-400">View and manage all sales transactions</p>
+          <h1 className="text-2xl sm:text-3xl font-bold text-gradient mb-1 sm:mb-2">Sales History</h1>
+          <p className="text-xs sm:text-sm text-dark-400">View and manage all sales transactions</p>
         </div>
-        <Link to="/sales/new" className="btn-primary flex items-center gap-2">
+        <Link to="/sales/new" className="btn-primary flex items-center justify-center gap-2 w-full sm:w-auto py-2.5 shadow-lg shadow-primary-500/20">
           <Plus size={20} />
-          New Sale
+          <span className="font-bold">New Sale</span>
         </Link>
       </div>
 
