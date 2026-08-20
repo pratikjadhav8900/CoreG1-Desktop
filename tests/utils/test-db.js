@@ -87,22 +87,22 @@ async function seedTestData() {
     execute(`
     INSERT INTO products (code, name, category, manufacturer, unit, mrp, purchase_rate, sale_rate, gst_rate, reorder_level)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `, ['MED001', 'Paracetamol 500mg', 'Tablets', 'PharmaCo', 'STRIP', 50, 30, 45, 12, 10]);
+  `, ['PROD001', 'Wireless Mouse', 'Electronics', 'Logitech', 'PCS', 50, 30, 45, 12, 10]);
 
     execute(`
     INSERT INTO products (code, name, category, manufacturer, unit, mrp, purchase_rate, sale_rate, gst_rate, reorder_level)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `, ['MED002', 'Amoxicillin 250mg', 'Capsules', 'MediLife', 'STRIP', 120, 80, 110, 12, 5]);
+  `, ['PROD002', 'Office Chair', 'Furniture', 'Steelcase', 'PCS', 120, 80, 110, 12, 5]);
 
     execute(`
     INSERT INTO products (code, name, category, manufacturer, unit, mrp, purchase_rate, sale_rate, gst_rate, reorder_level)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `, ['MED003', 'Cough Syrup', 'Syrups', 'HealthCare', 'BOTTLE', 150, 100, 140, 18, 15]);
+  `, ['PROD003', 'Coffee Mug', 'Kitchenware', 'CeramicsCo', 'PCS', 150, 100, 140, 18, 15]);
 
     // Add inventory
-    const product1 = queryOne('SELECT id FROM products WHERE code = ?', ['MED001']);
-    const product2 = queryOne('SELECT id FROM products WHERE code = ?', ['MED002']);
-    const product3 = queryOne('SELECT id FROM products WHERE code = ?', ['MED003']);
+    const product1 = queryOne('SELECT id FROM products WHERE code = ?', ['PROD001']);
+    const product2 = queryOne('SELECT id FROM products WHERE code = ?', ['PROD002']);
+    const product3 = queryOne('SELECT id FROM products WHERE code = ?', ['PROD003']);
 
     execute(`
     INSERT INTO inventory (product_id, batch_no, expiry_date, quantity)
@@ -134,12 +134,12 @@ async function seedTestData() {
     execute(`
     INSERT INTO suppliers (code, name, phone, email, address, city, gst_no)
     VALUES (?, ?, ?, ?, ?, ?, ?)
-  `, ['SUPP001', 'MediSupply Co', '9876543220', 'info@medisupply.com', '789 Supply St', 'Bangalore', '29ABCDE1234F1Z5']);
+  `, ['SUPP001', 'Global Supply Co', '9876543220', 'info@globalsupply.com', '789 Supply St', 'Bangalore', '29ABCDE1234F1Z5']);
 
     execute(`
     INSERT INTO suppliers (code, name, phone, email, address, city, gst_no)
     VALUES (?, ?, ?, ?, ?, ?, ?)
-  `, ['SUPP002', 'PharmaDist Ltd', '9876543221', 'contact@pharmadist.com', '321 Dist Rd', 'Chennai', '33XYZAB5678G2W6']);
+  `, ['SUPP002', 'Apex Distributors', '9876543221', 'contact@apexdist.com', '321 Dist Rd', 'Chennai', '33XYZAB5678G2W6']);
 }
 
 /**

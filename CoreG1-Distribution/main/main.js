@@ -22,11 +22,12 @@ function createWindow() {
         minWidth: 1200,
         minHeight: 700,
         backgroundColor: '#1e293b',
-        icon: path.join(__dirname, '../assets/icons/icon.ico'),
+        icon: path.join(__dirname, '../assets/icons/icon.png'),
         webPreferences: {
             nodeIntegration: false,
             contextIsolation: true,
-            preload: path.join(__dirname, 'preload.js')
+            preload: path.join(__dirname, 'preload.js'),
+            webSecurity: false // Allow loading local resources (file://)
         },
         frame: true,
         titleBarStyle: 'default',
@@ -47,7 +48,7 @@ function createWindow() {
                 console.error('Dist files not found. Please run "npm run build" in renderer folder.');
             }
         });
-        // Open DevTools in dev mode
+        // Open DevTools in dev mode only when VITE server is running
         mainWindow.webContents.openDevTools();
     } else {
         if (fs.existsSync(distPath)) {

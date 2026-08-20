@@ -18,7 +18,7 @@ describe('Complete Sales Workflow Integration Test', () => {
         const productId = execute(`
       INSERT INTO products (code, name, category, manufacturer, unit, mrp, purchase_rate, sale_rate, gst_rate, reorder_level)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `, ['MED_TEST', 'Test Medicine', 'Tablets', 'TestCo', 'STRIP', 100, 60, 90, 12, 10]);
+    `, ['PROD_TEST', 'Test Product', 'Electronics', 'TestCo', 'PCS', 100, 60, 90, 12, 10]);
 
         expect(productId).toBeTruthy();
 

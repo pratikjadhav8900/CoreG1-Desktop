@@ -1,7 +1,7 @@
 {
   "name": "coreg1-desktop",
   "version": "1.0.0",
-  "description": "CoreG1 - Modern Pharmacy Management System",
+  "description": "CoreG1 - Modern Inventory Management System",
   "main": "main/main.js",
   "author": "CoreG1",
   "license": "ISC",
@@ -49,7 +49,7 @@
   },
   "build": {
     "compression": "store",
-    "appId": "com.coreg1.pharmacy",
+    "appId": "com.coreg1.inventory",
     "productName": "CoreG1",
     "directories": {
       "output": "dist-installer"
@@ -88,7 +88,7 @@
       "installerHeaderIcon": "assets/icons/icon.ico",
       "createDesktopShortcut": "always",
       "createStartMenuShortcut": true,
-      "shortcutName": "CoreG1 Pharmacy",
+      "shortcutName": "CoreG1 Inventory",
       "runAfterFinish": true,
       "menuCategory": true,
       "artifactName": "${productName}-Setup-${version}.${ext}",

@@ -5,6 +5,8 @@ const { app } = require('electron');
 
 let db = null;
 let SQL = null;
+let inTransaction = false;
+let saveTimer = null;
 
 // Get database path
 function getDatabasePath() {
@@ -54,6 +56,9 @@ async function setupDatabase() {
         // Enable foreign keys
         db.run('PRAGMA foreign_keys = ON');
 
+        // Check for internal migrations (new columns)
+        await runInternalMigrations();
+
         return db;
     } catch (error) {
         console.error('Database setup error:', error);
@@ -61,8 +66,12 @@ async function setupDatabase() {
     }
 }
 
-// Save database to file
-function saveDatabase() {
+// Flush database to disk immediately (use for app close / backup)
+function flushDatabase() {
+    if (saveTimer) {
+        clearTimeout(saveTimer);
+        saveTimer = null;
+    }
     try {
         const dbPath = getDatabasePath();
         const data = db.export();
@@ -74,12 +83,28 @@ function saveDatabase() {
     }
 }
 
+// Debounced save – batches rapid writes into a single disk flush
+function saveDatabase() {
+    if (saveTimer) clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+        saveTimer = null;
+        try {
+            const dbPath = getDatabasePath();
+            const data = db.export();
+            const buffer = Buffer.from(data);
+            fs.writeFileSync(dbPath, buffer);
+        } catch (error) {
+            console.error('Error saving database (deferred):', error);
+        }
+    }, 500);
+}
+
 // Insert default data
 async function insertDefaultData() {
     try {
         db.run(`
-      INSERT INTO users (username, password, full_name, role, is_active)
-      VALUES ('admin', 'admin123', 'Administrator', 'admin', 1)
+      INSERT INTO users (username, password, full_name, role, is_active, email, phone)
+      VALUES ('admin', 'admin123', 'Administrator', 'admin', 1, 'admin@coreg1.com', '+91 0000000000')
     `);
 
         console.log('✓ Default user created (username: admin, password: admin123)');
@@ -126,13 +151,187 @@ function queryOne(sql, params = []) {
     }
 }
 
+// Run internal migrations for schema updates
+async function runInternalMigrations() {
+    try {
+        // Check if users table has email column
+        const usersResult = db.exec("PRAGMA table_info(users)");
+        const usersColumns = usersResult[0].values.map(v => v[1]);
+
+        if (!usersColumns.includes('email')) {
+            console.log('Migrating: Adding email to users table...');
+            db.run("ALTER TABLE users ADD COLUMN email TEXT");
+        }
+
+        if (!usersColumns.includes('phone')) {
+            console.log('Migrating: Adding phone to users table...');
+            db.run("ALTER TABLE users ADD COLUMN phone TEXT");
+        }
+
+        if (!usersColumns.includes('profile_picture')) {
+            console.log('Migrating: Adding profile_picture to users table...');
+            db.run("ALTER TABLE users ADD COLUMN profile_picture TEXT");
+        }
+
+        // Check if customers table has food_license_no column
+        const customersResult = db.exec("PRAGMA table_info(customers)");
+        if (customersResult && customersResult.length > 0) {
+            const customersColumns = customersResult[0].values.map(v => v[1]);
+            if (!customersColumns.includes('food_license_no')) {
+                console.log('Migrating: Adding food_license_no to customers table...');
+                db.run("ALTER TABLE customers ADD COLUMN food_license_no TEXT");
+            }
+        }
+
+        // Check if sales table has new payment tracking columns
+        const salesResult = db.exec("PRAGMA table_info(sales)");
+        const salesColumns = salesResult[0].values.map(v => v[1]);
+
+        if (!salesColumns.includes('payment_type')) {
+            console.log('Migrating: Adding payment_type to sales table...');
+            db.run("ALTER TABLE sales ADD COLUMN payment_type TEXT DEFAULT 'CASH'");
+        }
+
+        if (!salesColumns.includes('delivery_status')) {
+            console.log('Migrating: Adding delivery_status to sales table...');
+            db.run("ALTER TABLE sales ADD COLUMN delivery_status TEXT DEFAULT 'DELIVERED'");
+        }
+
+        if (!salesColumns.includes('cash_received_status')) {
+            console.log('Migrating: Adding cash_received_status to sales table...');
+            db.run("ALTER TABLE sales ADD COLUMN cash_received_status TEXT DEFAULT 'RECEIVED'");
+        }
+
+        if (!salesColumns.includes('cash_received_date')) {
+            console.log('Migrating: Adding cash_received_date to sales table...');
+            db.run("ALTER TABLE sales ADD COLUMN cash_received_date DATE");
+        }
+
+        if (!salesColumns.includes('cheque_no')) {
+            console.log('Migrating: Adding cheque_no to sales table...');
+            db.run("ALTER TABLE sales ADD COLUMN cheque_no TEXT");
+        }
+
+        if (!salesColumns.includes('cheque_date')) {
+            console.log('Migrating: Adding cheque_date to sales table...');
+            db.run("ALTER TABLE sales ADD COLUMN cheque_date DATE");
+        }
+
+        if (!salesColumns.includes('cheque_bank')) {
+            console.log('Migrating: Adding cheque_bank to sales table...');
+            db.run("ALTER TABLE sales ADD COLUMN cheque_bank TEXT");
+        }
+
+        if (!salesColumns.includes('referred_by')) {
+            console.log('Migrating: Adding referred_by to sales table...');
+            db.run("ALTER TABLE sales ADD COLUMN referred_by TEXT");
+        }
+
+        if (!salesColumns.includes('referral_share')) {
+            console.log('Migrating: Adding referral_share to sales table...');
+            db.run("ALTER TABLE sales ADD COLUMN referral_share REAL DEFAULT 0");
+        }
+
+        // Check if purchase_items table has margin_percent and sale_rate columns
+        const piResult = db.exec("PRAGMA table_info(purchase_items)");
+        const piColumns = piResult[0].values.map(v => v[1]);
+
+        if (!piColumns.includes('margin_percent')) {
+            console.log('Migrating: Adding margin_percent to purchase_items table...');
+            db.run("ALTER TABLE purchase_items ADD COLUMN margin_percent REAL DEFAULT 0");
+        }
+
+        if (!piColumns.includes('sale_rate')) {
+            console.log('Migrating: Adding sale_rate to purchase_items table...');
+            db.run("ALTER TABLE purchase_items ADD COLUMN sale_rate REAL DEFAULT 0");
+        }
+
+        // Check if products table has HSN code and UQC columns
+        const productsResult = db.exec("PRAGMA table_info(products)");
+        const productsColumns = productsResult[0].values.map(v => v[1]);
+
+        if (!productsColumns.includes('hsn_code')) {
+            console.log('Migrating: Adding hsn_code to products table...');
+            db.run("ALTER TABLE products ADD COLUMN hsn_code TEXT");
+        }
+
+        if (!productsColumns.includes('uqc')) {
+            console.log('Migrating: Adding uqc to products table...');
+            db.run("ALTER TABLE products ADD COLUMN uqc TEXT DEFAULT 'NOS'");
+        }
+
+        // Check if payment_entries table exists
+        const tablesResult = db.exec("SELECT name FROM sqlite_master WHERE type='table' AND name='payment_entries'");
+        if (!tablesResult || tablesResult.length === 0 || tablesResult[0].values.length === 0) {
+            console.log('Migrating: Creating payment_entries table...');
+            db.run(`
+                CREATE TABLE IF NOT EXISTS payment_entries (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    sale_id INTEGER NOT NULL,
+                    entry_type TEXT NOT NULL,
+                    amount REAL NOT NULL,
+                    entry_date DATE NOT NULL,
+                    cheque_no TEXT,
+                    cheque_date DATE,
+                    bank_name TEXT,
+                    remarks TEXT,
+                    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                    FOREIGN KEY (sale_id) REFERENCES sales(id) ON DELETE CASCADE
+                )
+            `);
+            db.run("CREATE INDEX idx_payment_entries_sale ON payment_entries(sale_id)");
+            db.run("CREATE INDEX idx_payment_entries_date ON payment_entries(entry_date)");
+        }
+
+        // Check if expenses table exists
+        const expensesTableResult = db.exec("SELECT name FROM sqlite_master WHERE type='table' AND name='expenses'");
+        if (!expensesTableResult || expensesTableResult.length === 0 || expensesTableResult[0].values.length === 0) {
+            console.log('Migrating: Creating expenses table...');
+            db.run(`
+                CREATE TABLE IF NOT EXISTS expenses (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    expense_date DATE NOT NULL,
+                    category TEXT NOT NULL,
+                    description TEXT,
+                    amount REAL NOT NULL,
+                    payment_mode TEXT DEFAULT 'CASH',
+                    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+                )
+            `);
+            db.run("CREATE INDEX idx_expenses_date ON expenses(expense_date)");
+            db.run("CREATE INDEX idx_expenses_category ON expenses(category)");
+        }
+
+        // Fix any existing negative inventory quantities (data integrity repair)
+        const negativeInventory = db.exec("SELECT COUNT(*) as cnt FROM inventory WHERE quantity < 0");
+        if (negativeInventory && negativeInventory[0] && negativeInventory[0].values[0][0] > 0) {
+            console.log('Migrating: Fixing negative inventory quantities...');
+            db.run("UPDATE inventory SET quantity = 0 WHERE quantity < 0");
+        }
+
+        saveDatabase();
+
+    } catch (error) {
+        console.error('Migration error:', error);
+    }
+}
+
 function execute(sql, params = []) {
     try {
         db.run(sql, params);
-        saveDatabase(); // Auto-save after each write
+
+        // Get last insert ID using queryOne which is safe
+        const res = queryOne('SELECT last_insert_rowid() as id');
+        const lastId = res ? res.id : 0;
+
+        // Only save if we're not in a transaction
+        if (!inTransaction) {
+            saveDatabase();
+        }
 
         return {
-            lastInsertRowid: db.exec('SELECT last_insert_rowid() as id')[0].values[0][0],
+            lastInsertRowid: lastId,
             changes: db.getRowsModified()
         };
     } catch (error) {
@@ -143,16 +342,29 @@ function execute(sql, params = []) {
 
 // Transaction support
 function transaction(callback) {
+    if (inTransaction) {
+        return callback();
+    }
+
+    inTransaction = true;
     try {
+        console.log('BEGIN TRANSACTION');
         db.run('BEGIN TRANSACTION');
         const result = callback();
+        console.log('COMMIT');
         db.run('COMMIT');
-        saveDatabase();
         return result;
     } catch (error) {
-        db.run('ROLLBACK');
-        console.error('Transaction error:', error);
+        console.error('Transaction Error caught, rolling back:', error.message);
+        try {
+            db.run('ROLLBACK');
+        } catch (rollbackError) {
+            console.error('Rollback error (transaction likely already closed):', rollbackError.message);
+        }
         throw error;
+    } finally {
+        inTransaction = false;
+        saveDatabase();
     }
 }
 
@@ -168,7 +380,7 @@ function backupDatabase() {
         }
 
         const timestamp = new Date().toISOString().replace(/:/g, '-').split('.')[0];
-        const backupPath = path.join(backupDir, `davaw_backup_${timestamp}.db`);
+        const backupPath = path.join(backupDir, `coreg1_backup_${timestamp}.db`);
 
         // Copy database file
         if (fs.existsSync(dbPath)) {
@@ -185,7 +397,7 @@ function backupDatabase() {
 // Close database
 function closeDatabase() {
     if (db) {
-        saveDatabase();
+        flushDatabase(); // Force immediate flush before closing
         db.close();
         console.log('✓ Database connection closed');
     }
@@ -193,12 +405,13 @@ function closeDatabase() {
 
 module.exports = {
     setupDatabase,
-    getDatabase: () => ({ db, query, queryOne, execute, transaction, saveDatabase }),
+    getDatabase: () => ({ db, query, queryOne, execute, transaction, saveDatabase, flushDatabase }),
     query,
     queryOne,
     execute,
     transaction,
     backupDatabase,
     closeDatabase,
+    flushDatabase,
     getDb: () => db
 };

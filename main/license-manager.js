@@ -4,7 +4,7 @@ const { app } = require('electron');
 const CryptoJS = require('crypto-js');
 const { getHardwareID, getFormattedHardwareID } = require('./hardware-id');
 
-const ENCRYPTION_KEY = 'CoreG1-Pharmacy-2025-License-Key-Secret';
+const ENCRYPTION_KEY = 'CoreG1-Inventory-2025-License-Key-Secret';
 const TRIAL_DAYS = 30;
 
 class LicenseManager {

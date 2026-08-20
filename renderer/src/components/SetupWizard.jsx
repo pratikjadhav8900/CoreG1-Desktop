@@ -86,19 +86,19 @@ export default function SetupWizard({ onComplete }) {
   return (
     <div className="fixed inset-0 z-50 bg-dark-900 flex items-center justify-center p-6">
         <motion.div 
-            initial={{ opacity: 0, scale: 0.9 }}
+            initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="w-full max-w-lg bg-dark-800 rounded-2xl border border-white/10 shadow-2xl overflow-hidden"
+            className="w-full max-w-lg bg-dark-800 rounded-lg border border-white/[0.07] shadow-2xl overflow-hidden"
         >
             {/* Header */}
-            <div className="p-8 bg-gradient-to-br from-primary-900/50 to-dark-800 border-b border-white/5">
-                <h1 className="text-3xl font-bold text-white mb-2">Welcome to CoreG1</h1>
-                <p className="text-dark-300">Let's get your account set up properly.</p>
+            <div className="p-6 bg-dark-800/90 border-b border-white/[0.07]">
+                <h1 className="text-2xl font-bold text-white mb-1">Welcome to CoreG1</h1>
+                <p className="text-sm text-dark-400">Let's get your account set up properly.</p>
                 
                 {/* Steps Indicator */}
-                <div className="flex items-center gap-2 mt-6">
-                    <div className={`h-2 flex-1 rounded-full transition-colors ${step >= 1 ? 'bg-primary-500' : 'bg-dark-600'}`} />
-                    <div className={`h-2 flex-1 rounded-full transition-colors ${step >= 2 ? 'bg-primary-500' : 'bg-dark-600'}`} />
+                <div className="flex items-center gap-2 mt-4">
+                    <div className={`h-1.5 flex-1 rounded-full transition-colors ${step >= 1 ? 'bg-blue-600' : 'bg-dark-700'}`} />
+                    <div className={`h-1.5 flex-1 rounded-full transition-colors ${step >= 2 ? 'bg-blue-600' : 'bg-dark-700'}`} />
                 </div>
             </div>
 
@@ -106,8 +106,8 @@ export default function SetupWizard({ onComplete }) {
                 {step === 1 && (
                     <motion.div initial={{ x: 20, opacity: 0 }} animate={{ x: 0, opacity: 1 }} className="space-y-6">
                         <div className="flex items-center gap-4 mb-6">
-                            <div className="p-3 bg-primary-500/20 rounded-xl text-primary-500">
-                                <User size={28} />
+                            <div className="p-2.5 bg-blue-600/10 rounded-md text-blue-400">
+                                <User size={24} />
                             </div>
                             <div>
                                 <h2 className="text-xl font-semibold text-white">Your Profile</h2>
@@ -177,8 +177,8 @@ export default function SetupWizard({ onComplete }) {
                 {step === 2 && (
                     <motion.div initial={{ x: 20, opacity: 0 }} animate={{ x: 0, opacity: 1 }} className="space-y-6">
                         <div className="flex items-center gap-4 mb-6">
-                            <div className="p-3 bg-red-500/20 rounded-xl text-red-500">
-                                <Shield size={28} />
+                            <div className="p-2.5 bg-red-600/10 rounded-md text-red-400">
+                                <Shield size={24} />
                             </div>
                             <div>
                                 <h2 className="text-xl font-semibold text-white">Secure Your Account</h2>
@@ -215,9 +215,9 @@ export default function SetupWizard({ onComplete }) {
                             <button onClick={() => setStep(1)} className="text-dark-400 hover:text-white transition-colors">
                                 Back
                             </button>
-                            <button onClick={handleFinish} disabled={loading} className="btn-primary flex items-center gap-2 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-500 hover:to-green-600 border-none">
+                            <button onClick={handleFinish} disabled={loading} className="btn-primary flex items-center gap-2 bg-green-600 hover:bg-green-700 border-green-600 text-white font-semibold">
                                 {loading ? 'Setting up...' : 'Get Started'}
-                                {!loading && <Check size={18} />}
+                                {!loading && <Check size={16} />}
                             </button>
                         </div>
                     </motion.div>

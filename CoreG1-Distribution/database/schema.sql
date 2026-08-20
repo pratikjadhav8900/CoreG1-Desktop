@@ -1,4 +1,4 @@
--- DAVAW Pharmacy Desktop Application
+-- CoreG1 Desktop Application
 -- SQLite Database Schema
 
 -- ============================================
@@ -17,6 +17,8 @@ CREATE TABLE IF NOT EXISTS products (
     gst_rate REAL DEFAULT 0,
     reorder_level INTEGER DEFAULT 10,
     barcode TEXT UNIQUE,
+    hsn_code TEXT,
+    uqc TEXT DEFAULT 'NOS',
     is_active INTEGER DEFAULT 1,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -60,6 +62,7 @@ CREATE TABLE IF NOT EXISTS customers (
     state TEXT,
     pincode TEXT,
     gst_no TEXT,
+    food_license_no TEXT,
     credit_limit REAL DEFAULT 0,
     opening_balance REAL DEFAULT 0,
     current_balance REAL DEFAULT 0,
@@ -106,6 +109,15 @@ CREATE TABLE IF NOT EXISTS sales (
     net_amount REAL DEFAULT 0,
     payment_mode TEXT DEFAULT 'CASH',
     payment_status TEXT DEFAULT 'PAID',
+    payment_type TEXT DEFAULT 'CASH',
+    delivery_status TEXT DEFAULT 'DELIVERED',
+    cash_received_status TEXT DEFAULT 'RECEIVED',
+    cash_received_date DATE,
+    cheque_no TEXT,
+    cheque_date DATE,
+    cheque_bank TEXT,
+    referred_by TEXT,
+    referral_share REAL DEFAULT 0,
     remarks TEXT,
     created_by INTEGER,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -127,6 +139,8 @@ CREATE TABLE IF NOT EXISTS sale_items (
     batch_no TEXT,
     quantity REAL NOT NULL,
     rate REAL NOT NULL,
+    margin_percent REAL DEFAULT 0,
+    sale_rate REAL DEFAULT 0,
     discount REAL DEFAULT 0,
     tax_rate REAL DEFAULT 0,
     amount REAL NOT NULL,
@@ -174,6 +188,8 @@ CREATE TABLE IF NOT EXISTS purchase_items (
     quantity REAL NOT NULL,
     free_quantity REAL DEFAULT 0,
     rate REAL NOT NULL,
+    margin_percent REAL DEFAULT 0,
+    sale_rate REAL DEFAULT 0,
     discount REAL DEFAULT 0,
     tax_rate REAL DEFAULT 0,
     amount REAL NOT NULL,
@@ -213,6 +229,9 @@ CREATE TABLE IF NOT EXISTS users (
     username TEXT UNIQUE NOT NULL,
     password TEXT NOT NULL,
     full_name TEXT NOT NULL,
+    email TEXT,
+    phone TEXT,
+    profile_picture TEXT,
     role TEXT DEFAULT 'user', -- admin, manager, user
     is_active INTEGER DEFAULT 1,
     last_login DATETIME,
@@ -235,6 +254,26 @@ CREATE TABLE IF NOT EXISTS settings (
 );
 
 -- ============================================
+-- PAYMENT ENTRIES TABLE
+-- ============================================
+CREATE TABLE IF NOT EXISTS payment_entries (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    sale_id INTEGER NOT NULL,
+    entry_type TEXT NOT NULL,
+    amount REAL NOT NULL,
+    entry_date DATE NOT NULL,
+    cheque_no TEXT,
+    cheque_date DATE,
+    bank_name TEXT,
+    remarks TEXT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (sale_id) REFERENCES sales(id) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_payment_entries_sale ON payment_entries(sale_id);
+CREATE INDEX idx_payment_entries_date ON payment_entries(entry_date);
+
+-- ============================================
 -- AUDIT LOG TABLE
 -- ============================================
 CREATE TABLE IF NOT EXISTS audit_log (
@@ -252,6 +291,23 @@ CREATE TABLE IF NOT EXISTS audit_log (
 
 CREATE INDEX idx_audit_log_user ON audit_log(user_id);
 CREATE INDEX idx_audit_log_date ON audit_log(created_at);
+
+-- ============================================
+-- EXPENSES TABLE
+-- ============================================
+CREATE TABLE IF NOT EXISTS expenses (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    expense_date DATE NOT NULL,
+    category TEXT NOT NULL,
+    description TEXT,
+    amount REAL NOT NULL,
+    payment_mode TEXT DEFAULT 'CASH',
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX idx_expenses_date ON expenses(expense_date);
+CREATE INDEX idx_expenses_category ON expenses(category);
 
 -- ============================================
 -- TRIGGERS FOR UPDATED_AT

@@ -173,6 +173,16 @@ async function runInternalMigrations() {
             db.run("ALTER TABLE users ADD COLUMN profile_picture TEXT");
         }
 
+        // Check if customers table has food_license_no column
+        const customersResult = db.exec("PRAGMA table_info(customers)");
+        if (customersResult && customersResult.length > 0) {
+            const customersColumns = customersResult[0].values.map(v => v[1]);
+            if (!customersColumns.includes('food_license_no')) {
+                console.log('Migrating: Adding food_license_no to customers table...');
+                db.run("ALTER TABLE customers ADD COLUMN food_license_no TEXT");
+            }
+        }
+
         // Check if sales table has new payment tracking columns
         const salesResult = db.exec("PRAGMA table_info(sales)");
         const salesColumns = salesResult[0].values.map(v => v[1]);
@@ -293,6 +303,29 @@ async function runInternalMigrations() {
             db.run("CREATE INDEX idx_expenses_category ON expenses(category)");
         }
 
+        // Alternative Unit & Conversion Factor Migrations
+        const productsResultInfo = db.exec("PRAGMA table_info(products)");
+        const productsUomColumns = productsResultInfo[0].values.map(v => v[1]);
+        if (!productsUomColumns.includes('alternative_unit')) {
+            console.log('Migrating: Adding alternative_unit to products table...');
+            db.run("ALTER TABLE products ADD COLUMN alternative_unit TEXT");
+        }
+        if (!productsUomColumns.includes('conversion_factor')) {
+            console.log('Migrating: Adding conversion_factor to products table...');
+            db.run("ALTER TABLE products ADD COLUMN conversion_factor REAL DEFAULT 1");
+        }
+
+        const saleItemsResultInfo = db.exec("PRAGMA table_info(sale_items)");
+        const saleItemsColumns = saleItemsResultInfo[0].values.map(v => v[1]);
+        if (!saleItemsColumns.includes('unit')) {
+            console.log('Migrating: Adding unit to sale_items table...');
+            db.run("ALTER TABLE sale_items ADD COLUMN unit TEXT");
+        }
+        if (!saleItemsColumns.includes('conversion_factor')) {
+            console.log('Migrating: Adding conversion_factor to sale_items table...');
+            db.run("ALTER TABLE sale_items ADD COLUMN conversion_factor REAL DEFAULT 1");
+        }
+
         // Fix any existing negative inventory quantities (data integrity repair)
         const negativeInventory = db.exec("SELECT COUNT(*) as cnt FROM inventory WHERE quantity < 0");
         if (negativeInventory && negativeInventory[0] && negativeInventory[0].values[0][0] > 0) {
@@ -370,7 +403,7 @@ function backupDatabase() {
         }
 
         const timestamp = new Date().toISOString().replace(/:/g, '-').split('.')[0];
-        const backupPath = path.join(backupDir, `davaw_backup_${timestamp}.db`);
+        const backupPath = path.join(backupDir, `coreg1_backup_${timestamp}.db`);
 
         // Copy database file
         if (fs.existsSync(dbPath)) {

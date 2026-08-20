@@ -66,7 +66,7 @@ describe('Purchase IPC Handlers', () => {
                 console.error('DEBUG: Probe result:', JSON.stringify(probe));
 
                 const supplier = queryOne('SELECT id FROM suppliers WHERE code = ?', ['SUPP001']);
-                const product = queryOne('SELECT id FROM products WHERE code = ?', ['MED001']);
+                const product = queryOne('SELECT id FROM products WHERE code = ?', ['PROD001']);
 
                 console.error('DEBUG: Supplier/Product:', JSON.stringify({ supplier, product }));
 
@@ -149,8 +149,8 @@ describe('Purchase IPC Handlers', () => {
         test('should update purchase and handle inventory changes (revert old, apply new)', async () => {
             try {
                 const supplier = queryOne('SELECT id FROM suppliers limit 1');
-                const product1 = queryOne('SELECT id FROM products WHERE code = ?', ['MED001']);
-                const product2 = queryOne('SELECT id FROM products WHERE code = ?', ['MED002']);
+                const product1 = queryOne('SELECT id FROM products WHERE code = ?', ['PROD001']);
+                const product2 = queryOne('SELECT id FROM products WHERE code = ?', ['PROD002']);
 
                 // 1. Create initial purchase
                 const createData = {

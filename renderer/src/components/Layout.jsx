@@ -1,38 +1,36 @@
 import { Outlet, Link, useLocation } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { 
-  LayoutDashboard, 
-  Package, 
-  ShoppingCart, 
+import {
+  LayoutDashboard,
+  Package,
+  ShoppingCart,
   ShoppingBag,
-  Users, 
+  Users,
   Warehouse,
   FileText,
   Settings as SettingsIcon,
   Menu,
-  X,
+  Minus,
   CreditCard,
-  Wallet
+  Wallet,
+  ChevronRight
 } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import useKeyboardShortcuts from '../hooks/useKeyboardShortcuts';
 import useTheme from '../hooks/useTheme';
+import SetupWizard from './SetupWizard';
 
 const menuItems = [
-  { path: '/', icon: LayoutDashboard, label: 'Dashboard' },
-  { path: '/products', icon: Package, label: 'Products' },
-  { path: '/sales', icon: ShoppingCart, label: 'Sales' },
-  { path: '/credit-sales', icon: CreditCard, label: 'Credit Sales' },
-  { path: '/purchases', icon: ShoppingBag, label: 'Purchases' },
-  { path: '/customers', icon: Users, label: 'Customers' },
-  { path: '/inventory', icon: Warehouse, label: 'Inventory' },
-  { path: '/expenses', icon: Wallet, label: 'Expenses' },
-  { path: '/reports', icon: FileText, label: 'Reports' },
-  { path: '/settings', icon: SettingsIcon, label: 'Settings' },
+  { path: '/',              icon: LayoutDashboard, label: 'Dashboard' },
+  { path: '/products',      icon: Package,         label: 'Products' },
+  { path: '/sales',         icon: ShoppingCart,    label: 'Sales' },
+  { path: '/credit-sales',  icon: CreditCard,      label: 'Credit Sales' },
+  { path: '/purchases',     icon: ShoppingBag,     label: 'Purchases' },
+  { path: '/customers',     icon: Users,           label: 'Customers' },
+  { path: '/inventory',     icon: Warehouse,       label: 'Inventory' },
+  { path: '/expenses',      icon: Wallet,          label: 'Expenses' },
+  { path: '/reports',       icon: FileText,        label: 'Reports' },
+  { path: '/settings',      icon: SettingsIcon,    label: 'Settings' },
 ];
-
-import { useEffect } from 'react';
-import SetupWizard from './SetupWizard';
 
 export default function Layout() {
   const location = useLocation();
@@ -40,7 +38,7 @@ export default function Layout() {
   const [isMobile, setIsMobile] = useState(window.innerWidth < 1024);
   const [showSetup, setShowSetup] = useState(false);
   useTheme();
-  
+
   const [user, setUser] = useState({
     name: 'Administrator',
     email: 'admin@coreg1.com',
@@ -49,106 +47,101 @@ export default function Layout() {
 
   const checkSetup = async () => {
     try {
-        const required = await window.electronAPI.users.isSetupRequired();
-        if (required) {
-            setShowSetup(true);
-        } else {
-            fetchProfile(); // Load profile only if setup not required (or after)
-        }
+      const required = await window.electronAPI.users.isSetupRequired();
+      if (required) {
+        setShowSetup(true);
+      } else {
+        fetchProfile();
+      }
     } catch (error) {
-        console.error('Failed to check setup status:', error);
+      console.error('Failed to check setup status:', error);
     }
   };
 
   const fetchProfile = async () => {
     try {
-        const profile = await window.electronAPI.users.getProfile();
-        if (profile) {
-            setUser({
-                name: profile.full_name || 'Administrator',
-                email: profile.email || 'admin@coreg1.com',
-                avatar: profile.profile_picture
-            });
-        }
+      const profile = await window.electronAPI.users.getProfile();
+      if (profile) {
+        setUser({
+          name:   profile.full_name || 'Administrator',
+          email:  profile.email    || 'admin@coreg1.com',
+          avatar: profile.profile_picture
+        });
+      }
     } catch (error) {
-        console.error('Failed to load profile for header:', error);
+      console.error('Failed to load profile for header:', error);
     }
   };
 
   useEffect(() => {
     checkSetup();
-
     const handleResize = () => {
       const mobile = window.innerWidth < 1024;
       setIsMobile(mobile);
-      if (mobile) {
-        setSidebarOpen(false);
-      } else {
-        setSidebarOpen(true);
-      }
+      setSidebarOpen(!mobile);
     };
-
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
   const handleSetupComplete = () => {
     setShowSetup(false);
-    fetchProfile(); // Refresh header data
+    fetchProfile();
     alert('Setup complete! Welcome to CoreG1.');
   };
-  
-  // Initialize keyboard shortcuts (must be inside Router)
+
   useKeyboardShortcuts();
 
   return (
-    <div className="flex h-screen bg-transparent dark:bg-dark-900 overflow-hidden transition-colors duration-300">
-      {/* Sidebar Backdrop for Mobile */}
+    <div className="flex h-screen bg-slate-100 dark:bg-dark-950 overflow-hidden">
+
+      {/* Mobile backdrop */}
       {isMobile && sidebarOpen && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
+        <div
           onClick={() => setSidebarOpen(false)}
-          className="fixed inset-0 bg-black/50 backdrop-blur-sm z-30 lg:hidden"
+          className="fixed inset-0 bg-black/50 z-30 lg:hidden"
         />
       )}
 
-      {/* Sidebar */}
-      <motion.aside
-        initial={{ x: -300 }}
-        animate={{ x: sidebarOpen ? 0 : -300 }}
-        transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-        className={`w-72 glass border-r border-slate-200 dark:border-white/10 flex flex-col fixed h-full z-40 shadow-2xl transition-transform duration-300 ${
-          !sidebarOpen && !isMobile ? 'translate-x-[-100%]' : ''
-        }`}
+      {/* ── Sidebar ──────────────────────────────────────────── */}
+      <aside
+        className={`w-64 flex-shrink-0 flex flex-col fixed h-full z-40 transition-transform duration-200
+          bg-dark-900 border-r border-white/[0.06]
+          ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}
+        `}
       >
         {/* Logo */}
-        <div className="p-8 border-b border-slate-200 dark:border-white/10 bg-slate-50/50 dark:bg-transparent">
-          <h1 className="text-3xl font-black text-gradient tracking-tighter">CoreG1</h1>
-          <p className="text-slate-500 dark:text-dark-400 text-[10px] uppercase font-bold tracking-[0.2em] mt-2">Modern Management</p>
+        <div className="h-14 flex items-center px-5 border-b border-white/[0.06] flex-shrink-0">
+          <div>
+            <span className="text-lg font-bold text-white tracking-tight">CoreG1</span>
+            <span className="ml-2 text-xs font-semibold text-slate-400 uppercase tracking-wider">ERP</span>
+          </div>
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 p-4 custom-scrollbar overflow-y-auto">
-          <ul className="space-y-2">
+        <nav className="flex-1 overflow-y-auto custom-scrollbar py-3 px-2">
+          <ul className="space-y-1">
             {menuItems.map((item) => {
               const Icon = item.icon;
-              const isActive = location.pathname === item.path || 
-                             (item.path !== '/' && location.pathname.startsWith(item.path));
-              
+              const isActive = location.pathname === item.path ||
+                (item.path !== '/' && location.pathname.startsWith(item.path));
+
               return (
                 <li key={item.path}>
                   <Link
                     to={item.path}
-                    className={`flex items-center gap-3 px-4 py-3.5 rounded-xl transition-all duration-300 group ${
+                    className={`flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-colors duration-150 group ${
                       isActive
-                        ? 'bg-primary-600 text-white shadow-lg shadow-primary-600/25'
-                        : 'text-slate-600 dark:text-dark-300 hover:bg-slate-100/80 dark:hover:bg-white/5 hover:text-primary-700 dark:hover:text-white'
+                        ? 'bg-blue-600 text-white'
+                        : 'text-slate-300 hover:bg-white/[0.06] hover:text-white'
                     }`}
                   >
-                    <Icon size={20} className={`transition-transform duration-300 group-hover:scale-110 ${isActive ? 'text-white' : 'text-slate-500 dark:text-dark-400 group-hover:text-primary-600'}`} />
-                    <span className="font-bold tracking-tight">{item.label}</span>
+                    <Icon
+                      size={18}
+                      className={isActive ? 'text-white' : 'text-slate-400 group-hover:text-slate-200'}
+                    />
+                    <span className="flex-1">{item.label}</span>
+                    {isActive && <ChevronRight size={14} className="opacity-70" />}
                   </Link>
                 </li>
               );
@@ -156,36 +149,37 @@ export default function Layout() {
           </ul>
         </nav>
 
-        {/* Footer */}
-        <div className="p-4 border-t border-gray-200 dark:border-white/10">
-          <div className="text-xs text-gray-600 dark:text-dark-400 text-center">
-            <p>CoreG1 Desktop v1.0.0</p>
-            <p className="mt-1">© 2025 All Rights Reserved</p>
-          </div>
+        {/* Sidebar footer */}
+        <div className="px-4 py-3 border-t border-white/[0.06] flex-shrink-0">
+          <p className="text-xs text-slate-400">CoreG1 Enterprise v1.0.0</p>
+          <p className="text-xs text-slate-500">© 2025 All Rights Reserved</p>
         </div>
-      </motion.aside>
+      </aside>
 
-      {/* Main Content */}
-      <div className={`flex-1 flex flex-col transition-all duration-300 ${sidebarOpen && !isMobile ? 'ml-72' : 'ml-0'}`}>
-        
-        {/* Setup Wizard Overlay */}
+      {/* ── Main Content ─────────────────────────────────────── */}
+      <div className={`flex-1 flex flex-col min-w-0 transition-all duration-200 ${sidebarOpen && !isMobile ? 'ml-64' : 'ml-0'}`}>
+
+        {/* Setup wizard overlay */}
         {showSetup && <SetupWizard onComplete={handleSetupComplete} />}
 
-        {/* Header */}
-        <header className="glass border-b border-slate-200 dark:border-white/10 px-4 sm:px-8 py-5 flex items-center justify-between sticky top-0 z-10">
+        {/* ── Top header ─────────────────────────────────────── */}
+        <header className="h-14 flex-shrink-0 flex items-center justify-between px-4 sm:px-6 sticky top-0 z-10
+          bg-white dark:bg-dark-800 border-b border-slate-200 dark:border-white/[0.08]">
+
           <button
             onClick={() => setSidebarOpen(!sidebarOpen)}
-            className="p-2.5 rounded-xl bg-white dark:bg-dark-800 border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-dark-700 transition-all text-slate-600 dark:text-white shadow-sm"
+            className="p-1.5 rounded-md text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-dark-700 transition-colors"
+            title="Toggle sidebar"
           >
-            {sidebarOpen ? <X size={24} /> : <Menu size={24} />}
+            {sidebarOpen ? <Minus size={20} /> : <Menu size={20} />}
           </button>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
             <div className="text-right hidden sm:block">
-              <p className="text-sm font-bold text-slate-900 dark:text-dark-100">{user.name}</p>
-              <p className="text-[10px] font-bold text-slate-400 dark:text-dark-400 tracking-wider">{user.email}</p>
+              <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{user.name}</p>
+              <p className="text-xs text-slate-400 dark:text-slate-400">{user.email}</p>
             </div>
-            <div className="w-10 h-10 rounded-full bg-gradient-to-r from-primary-600 to-cyan-600 flex items-center justify-center text-white font-bold overflow-hidden border border-white/20">
+            <div className="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-white text-sm font-bold overflow-hidden flex-shrink-0">
               {user.avatar ? (
                 <img src={`file://${user.avatar}`} alt="Avatar" className="w-full h-full object-cover" />
               ) : (
@@ -195,8 +189,8 @@ export default function Layout() {
           </div>
         </header>
 
-        {/* Page Content */}
-        <main className="flex-1 overflow-y-auto custom-scrollbar p-6">
+        {/* ── Page content ───────────────────────────────────── */}
+        <main className="flex-1 overflow-y-auto custom-scrollbar p-4 sm:p-6">
           <Outlet />
         </main>
       </div>

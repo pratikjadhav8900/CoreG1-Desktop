@@ -16,7 +16,7 @@ describe('Inventory Management Tests', () => {
 
     describe('Add Inventory', () => {
         test('should add inventory batch successfully', () => {
-            const product = queryOne('SELECT id FROM products WHERE code = ?', ['MED001']);
+            const product = queryOne('SELECT id FROM products WHERE code = ?', ['PROD001']);
 
             const inventoryId = execute(`
         INSERT INTO inventory (product_id, batch_no, expiry_date, quantity)
@@ -31,7 +31,7 @@ describe('Inventory Management Tests', () => {
         });
 
         test('should not allow duplicate batch for same product', () => {
-            const product = queryOne('SELECT id FROM products WHERE code = ?', ['MED001']);
+            const product = queryOne('SELECT id FROM products WHERE code = ?', ['PROD001']);
 
             expect(() => {
                 execute(`
@@ -48,7 +48,7 @@ describe('Inventory Management Tests', () => {
         SELECT i.* FROM inventory i
         JOIN products p ON i.product_id = p.id
         WHERE p.code = ? AND i.batch_no = ?
-      `, ['MED001', 'BATCH001']);
+      `, ['PROD001', 'BATCH001']);
 
             const originalQty = inventory.quantity;
             const newQty = originalQty + 50;
@@ -64,7 +64,7 @@ describe('Inventory Management Tests', () => {
         SELECT i.* FROM inventory i
         JOIN products p ON i.product_id = p.id
         WHERE p.code = ? AND i.batch_no = ?
-      `, ['MED001', 'BATCH001']);
+      `, ['PROD001', 'BATCH001']);
 
             const originalQty = inventory.quantity;
             const saleQty = 10;
@@ -80,7 +80,7 @@ describe('Inventory Management Tests', () => {
         SELECT i.* FROM inventory i
         JOIN products p ON i.product_id = p.id
         WHERE p.code = ? AND i.batch_no = ?
-      `, ['MED001', 'BATCH001']);
+      `, ['PROD001', 'BATCH001']);
 
             const oversaleQty = inventory.quantity + 100;
 
@@ -99,7 +99,7 @@ describe('Inventory Management Tests', () => {
     describe('Low Stock Alerts', () => {
         test('should identify products with low stock', () => {
             // Set inventory below reorder level
-            const product = queryOne('SELECT id, reorder_level FROM products WHERE code = ?', ['MED002']);
+            const product = queryOne('SELECT id, reorder_level FROM products WHERE code = ?', ['PROD002']);
             execute('UPDATE inventory SET quantity = ? WHERE product_id = ?', [3, product.id]);
 
             const lowStockItems = query(`
@@ -116,7 +116,7 @@ describe('Inventory Management Tests', () => {
       `);
 
             expect(lowStockItems.length).toBeGreaterThan(0);
-            const med002 = lowStockItems.find(item => item.code === 'MED002');
+            const med002 = lowStockItems.find(item => item.code === 'PROD002');
             expect(med002).toBeTruthy();
             expect(med002.total_stock).toBeLessThan(med002.reorder_level);
         });
@@ -125,7 +125,7 @@ describe('Inventory Management Tests', () => {
     describe('Expiry Alerts', () => {
         test('should identify products expiring within 30 days', () => {
             // Add product expiring soon
-            const product = queryOne('SELECT id FROM products WHERE code = ?', ['MED001']);
+            const product = queryOne('SELECT id FROM products WHERE code = ?', ['PROD001']);
             const expiryDate = new Date();
             expiryDate.setDate(expiryDate.getDate() + 20); // 20 days from now
 
@@ -153,7 +153,7 @@ describe('Inventory Management Tests', () => {
 
         test('should identify expired products', () => {
             // Add expired product
-            const product = queryOne('SELECT id FROM products WHERE code = ?', ['MED001']);
+            const product = queryOne('SELECT id FROM products WHERE code = ?', ['PROD001']);
 
             execute(`
         INSERT INTO inventory (product_id, batch_no, expiry_date, quantity)
@@ -179,7 +179,7 @@ describe('Inventory Management Tests', () => {
 
     describe('Batch Tracking', () => {
         test('should track multiple batches for same product', () => {
-            const product = queryOne('SELECT id FROM products WHERE code = ?', ['MED001']);
+            const product = queryOne('SELECT id FROM products WHERE code = ?', ['PROD001']);
 
             const batches = query('SELECT * FROM inventory WHERE product_id = ? ORDER BY expiry_date', [product.id]);
 
@@ -188,7 +188,7 @@ describe('Inventory Management Tests', () => {
         });
 
         test('should calculate total stock across all batches', () => {
-            const product = queryOne('SELECT id FROM products WHERE code = ?', ['MED001']);
+            const product = queryOne('SELECT id FROM products WHERE code = ?', ['PROD001']);
 
             // Add another batch
             execute(`
@@ -204,7 +204,7 @@ describe('Inventory Management Tests', () => {
         });
 
         test('should support FIFO inventory deduction', () => {
-            const product = queryOne('SELECT id FROM products WHERE code = ?', ['MED001']);
+            const product = queryOne('SELECT id FROM products WHERE code = ?', ['PROD001']);
 
             // Get oldest batch (FIFO)
             const oldestBatch = queryOne(`

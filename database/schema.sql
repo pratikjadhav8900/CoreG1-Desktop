@@ -1,4 +1,4 @@
--- DAVAW Pharmacy Desktop Application
+-- CoreG1 Desktop Application
 -- SQLite Database Schema
 
 -- ============================================
@@ -20,6 +20,8 @@ CREATE TABLE IF NOT EXISTS products (
     hsn_code TEXT,
     uqc TEXT DEFAULT 'NOS',
     is_active INTEGER DEFAULT 1,
+    alternative_unit TEXT,
+    conversion_factor REAL DEFAULT 1,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
@@ -62,6 +64,7 @@ CREATE TABLE IF NOT EXISTS customers (
     state TEXT,
     pincode TEXT,
     gst_no TEXT,
+    food_license_no TEXT,
     credit_limit REAL DEFAULT 0,
     opening_balance REAL DEFAULT 0,
     current_balance REAL DEFAULT 0,
@@ -143,6 +146,8 @@ CREATE TABLE IF NOT EXISTS sale_items (
     discount REAL DEFAULT 0,
     tax_rate REAL DEFAULT 0,
     amount REAL NOT NULL,
+    unit TEXT,
+    conversion_factor REAL DEFAULT 1,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (sale_id) REFERENCES sales(id) ON DELETE CASCADE,
     FOREIGN KEY (product_id) REFERENCES products(id)
@@ -187,6 +192,8 @@ CREATE TABLE IF NOT EXISTS purchase_items (
     quantity REAL NOT NULL,
     free_quantity REAL DEFAULT 0,
     rate REAL NOT NULL,
+    margin_percent REAL DEFAULT 0,
+    sale_rate REAL DEFAULT 0,
     discount REAL DEFAULT 0,
     tax_rate REAL DEFAULT 0,
     amount REAL NOT NULL,

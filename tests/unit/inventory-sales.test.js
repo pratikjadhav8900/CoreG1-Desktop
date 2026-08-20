@@ -18,7 +18,7 @@ describe('Inventory-Based Sales Validation', () => {
       // Create test product
       const productId = execute(`
         INSERT INTO products (code, name, category, manufacturer, unit, mrp, purchase_rate, sale_rate, gst_rate, reorder_level)
-        VALUES ('TEST001', 'Test Product 1', 'Medicine', 'Test Pharma', 'PCS', 100, 80, 90, 12, 10)
+        VALUES ('TEST001', 'Test Product 1', 'General', 'Test Manufacturer', 'PCS', 100, 80, 90, 12, 10)
       `);
 
       // Add inventory batches
@@ -50,7 +50,7 @@ describe('Inventory-Based Sales Validation', () => {
       // Create product without inventory
       const productId = execute(`
         INSERT INTO products (code, name, category, manufacturer, unit, mrp, purchase_rate, sale_rate, gst_rate, reorder_level)
-        VALUES ('TEST002', 'Test Product 2', 'Medicine', 'Test Pharma', 'PCS', 100, 80, 90, 12, 10)
+        VALUES ('TEST002', 'Test Product 2', 'General', 'Test Manufacturer', 'PCS', 100, 80, 90, 12, 10)
       `);
 
       const products = query(`
@@ -72,7 +72,7 @@ describe('Inventory-Based Sales Validation', () => {
       // Setup: Create product, inventory, and customer
       const productId = execute(`
         INSERT INTO products (code, name, category, manufacturer, unit, mrp, purchase_rate, sale_rate, gst_rate, reorder_level)
-        VALUES ('TEST003', 'Test Product 3', 'Medicine', 'Test Pharma', 'PCS', 100, 80, 90, 12, 10)
+        VALUES ('TEST003', 'Test Product 3', 'General', 'Test Manufacturer', 'PCS', 100, 80, 90, 12, 10)
       `);
 
       execute(`
@@ -119,7 +119,7 @@ describe('Inventory-Based Sales Validation', () => {
       // Create product with multiple batches
       const productId = execute(`
         INSERT INTO products (code, name, category, manufacturer, unit, mrp, purchase_rate, sale_rate, gst_rate, reorder_level)
-        VALUES ('TEST004', 'Test Product 4', 'Medicine', 'Test Pharma', 'PCS', 100, 80, 90, 12, 10)
+        VALUES ('TEST004', 'Test Product 4', 'General', 'Test Manufacturer', 'PCS', 100, 80, 90, 12, 10)
       `);
 
       execute(`
@@ -179,7 +179,7 @@ describe('Inventory-Based Sales Validation', () => {
       // Create product with limited inventory
       const productId = execute(`
         INSERT INTO products (code, name, category, manufacturer, unit, mrp, purchase_rate, sale_rate, gst_rate, reorder_level)
-        VALUES ('TEST005', 'Test Product 5', 'Medicine', 'Test Pharma', 'PCS', 100, 80, 90, 12, 10)
+        VALUES ('TEST005', 'Test Product 5', 'General', 'Test Manufacturer', 'PCS', 100, 80, 90, 12, 10)
       `);
 
       execute(`
@@ -202,7 +202,7 @@ describe('Inventory-Based Sales Validation', () => {
       // Create product
       const productId = execute(`
         INSERT INTO products (code, name, category, manufacturer, unit, mrp, purchase_rate, sale_rate, gst_rate, reorder_level)
-        VALUES ('TEST006', 'Test Product 6', 'Medicine', 'Test Pharma', 'PCS', 100, 80, 90, 12, 10)
+        VALUES ('TEST006', 'Test Product 6', 'General', 'Test Manufacturer', 'PCS', 100, 80, 90, 12, 10)
       `);
 
       // Initial inventory
@@ -226,7 +226,7 @@ describe('Inventory-Based Sales Validation', () => {
       // Create product with multiple batches
       const productId = execute(`
         INSERT INTO products (code, name, category, manufacturer, unit, mrp, purchase_rate, sale_rate, gst_rate, reorder_level)
-        VALUES ('TEST007', 'Test Product 7', 'Medicine', 'Test Pharma', 'PCS', 100, 80, 90, 12, 10)
+        VALUES ('TEST007', 'Test Product 7', 'General', 'Test Manufacturer', 'PCS', 100, 80, 90, 12, 10)
       `);
 
       execute(`

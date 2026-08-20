@@ -4,7 +4,7 @@ const { app } = require('electron');
 const CryptoJS = require('crypto-js');
 const { getHardwareID, getFormattedHardwareID } = require('./hardware-id');
 
-const ENCRYPTION_KEY = 'CoreG1-Pharmacy-2025-License-Key-Secret';
+const ENCRYPTION_KEY = 'CoreG1-Inventory-2025-License-Key-Secret';
 const TRIAL_DAYS = 30;
 
 class LicenseManager {
@@ -217,21 +217,36 @@ class LicenseManager {
     }
 
     /**
-     * Decrypt license key
+     * Decrypt/Verify license key
      */
     decryptLicenseKey(licenseKey) {
         try {
-            // Remove prefix
-            const keyPart = licenseKey.replace('COREG1-', '').replace(/-/g, '');
+            // Remove prefix and dashes
+            const keyPart = licenseKey.replace('COREG1-', '').replace(/-/g, '').toUpperCase();
 
-            // Decrypt
-            const decrypted = CryptoJS.AES.decrypt(
-                this.base64ToHex(keyPart),
-                ENCRYPTION_KEY
-            ).toString(CryptoJS.enc.Utf8);
+            // We can't actually decode a full JSON object from 16 characters.
+            // Instead, we verify if the keyPart matches the expected hash for this machine's Hardware ID.
+            const crypto = require('crypto');
+            const { getHardwareID } = require('./hardware-id');
+            const currentHWID = getHardwareID();
 
-            return JSON.parse(decrypted);
+            // Generate the expected 16-character signature for this hardware ID
+            const expectedHash = crypto.createHash('sha256')
+                .update(currentHWID + ENCRYPTION_KEY)
+                .digest('hex')
+                .toUpperCase()
+                .substring(0, 16);
+
+            if (keyPart === expectedHash) {
+                return {
+                    hardwareID: currentHWID,
+                    type: 'perpetual'
+                };
+            }
+
+            return null;
         } catch (error) {
+            console.error('License decryption error:', error);
             return null;
         }
     }

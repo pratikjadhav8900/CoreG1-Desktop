@@ -5,155 +5,177 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Invoice</title>
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+        /* CoreG1 Document Design System — Invoice Template
+           Tokens aligned with main/doc-styles.js                    */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
         body {
-            font-family: 'Arial', sans-serif;
-            color: #000;
-            line-height: 1.3;
-            padding: 10px;
-            font-size: 10px;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            font-size: 10.5px;
+            color: #111;
+            line-height: 1.45;
+            padding: 20px;
             background: white;
         }
-        .invoice-container {
-            max-width: 100%;
-            margin: 0 auto;
-            background: white;
-            padding: 15px;
-        }
+
+        /* ── Header ──────────────────────────────── */
         .header {
             display: flex;
             justify-content: space-between;
             align-items: flex-start;
             margin-bottom: 12px;
-            padding-bottom: 8px;
+            padding-bottom: 10px;
             border-bottom: 2px solid #000;
         }
-        .company-info {
-            flex: 1;
-        }
+        .company-info { flex: 1; }
         .company-info h1 {
             color: #000;
-            font-size: 16px;
-            margin-bottom: 3px;
+            font-size: 19px;
+            margin-bottom: 2px;
             font-weight: 700;
+            line-height: 1.2;
         }
+        /* Pipe-separated contact row (address | phone | email | GSTIN) */
+        .company-info .company-contact {
+            font-size: 9.5px;
+            color: #333;
+            margin: 2px 0 0 0;
+            line-height: 1.5;
+        }
+        .company-info .company-contact span + span::before {
+            content: ' | ';
+            color: #999;
+        }
+        /* Fallback: legacy <p> children */
         .company-info p {
             margin: 1px 0;
-            font-size: 9px;
-            line-height: 1.2;
+            font-size: 9.5px;
+            color: #333;
+            line-height: 1.3;
         }
         .company-info .license {
             margin-top: 3px;
             padding: 2px 6px;
             background: #f0f0f0;
+            border: 1px solid #ccc;
             display: inline-block;
             font-size: 8px;
             font-weight: 600;
+            color: #444;
         }
+
+        /* Title badge (right) — matches doc-styles .doc-title-block */
         .invoice-details {
             text-align: right;
-            background: #000;
-            padding: 8px 12px;
-            color: white;
             min-width: 150px;
         }
-        .invoice-details h2 {
-            margin: 0 0 4px 0;
-            font-size: 14px;
+        .invoice-details .title-badge {
+            display: inline-block;
+            background: #000;
+            color: white;
+            padding: 5px 14px;
+            margin-bottom: 5px;
+            font-size: 18px;
             font-weight: 700;
+            letter-spacing: 0.5px;
+            line-height: 1.2;
         }
-        .invoice-details p {
-            margin: 2px 0;
-            font-size: 9px;
+        .invoice-details .inv-meta {
+            font-size: 9.5px;
+            color: #333;
+            line-height: 1.6;
         }
-        .invoice-details .invoice-number {
-            font-size: 11px;
-            font-weight: 700;
-        }
+        .invoice-details .inv-meta .invoice-number { font-weight: 700; color: #000; }
+
+        /* ── Bill To ─────────────────────────────── */
         .bill-to {
             margin-bottom: 10px;
             background: #f8f8f8;
-            padding: 8px;
+            padding: 7px 10px;
             border-left: 3px solid #000;
         }
         .bill-to h3 {
-            margin: 0 0 4px 0;
+            margin: 0 0 3px 0;
             font-size: 9px;
             text-transform: uppercase;
             font-weight: 700;
+            letter-spacing: 0.5px;
+            color: #000;
         }
         .bill-to .customer-name {
             font-size: 11px;
             font-weight: 700;
             margin-bottom: 2px;
+            color: #000;
         }
-        .bill-to p {
-            margin: 1px 0;
-            font-size: 9px;
-        }
+        .bill-to p { margin: 1px 0; font-size: 9px; color: #333; line-height: 1.3; }
+
+        /* ── Items Table ─────────────────────────── */
         table {
             width: 100%;
             border-collapse: collapse;
             margin-bottom: 10px;
-            font-size: 9px;
+            font-size: 9.5px;
+            table-layout: fixed;
+            word-break: break-word;
         }
-        thead {
-            background: #000;
-            color: white;
-        }
+        thead { background: #000; color: white; }
         th {
-            font-weight: 600;
+            font-weight: 700;
             text-align: left;
-            padding: 6px 4px;
+            padding: 6px 6px;
             font-size: 9px;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            color: #fff;
+            overflow: hidden;
         }
         td {
-            padding: 5px 4px;
-            border-bottom: 1px solid #ddd;
+            padding: 5px 6px;
+            border-bottom: 1px solid #e8e8e8;
+            color: #222;
+            vertical-align: top;
+            overflow: hidden;
         }
-        tbody tr:last-child td {
-            border-bottom: 2px solid #000;
-        }
-        .text-right {
-            text-align: right;
-        }
-        .item-name {
-            font-weight: 600;
-        }
-        .batch-info {
-            font-size: 8px;
-            color: #666;
-        }
-        .expiry-date {
-            font-size: 8px;
-            color: #d00;
-            font-weight: 600;
-        }
+        tbody tr:last-child td { border-bottom: 2px solid #000; }
+        tbody tr:nth-child(even) { background: #f7f7f7; }
+        .text-right { text-align: right; }
+        .item-name { font-weight: 600; }
+        .batch-info { font-size: 8px; color: #666; }
+        .expiry-date { font-size: 8px; color: #c00; font-weight: 600; }
+
+        /* ── Totals ──────────────────────────────── */
         .totals {
-            width: 250px;
+            width: 260px;
             margin-left: auto;
             background: #f8f8f8;
+            border: 1px solid #ddd;
             padding: 10px;
+            margin-bottom: 12px;
         }
         .totals-row {
             display: flex;
             justify-content: space-between;
             padding: 3px 0;
             font-size: 10px;
+            color: #222;
         }
-        .totals-row.final {
+        .totals-row.subtotal { border-bottom: 1px solid #ddd; padding-bottom: 5px; }
+        .totals-row.gst-line { font-size: 9.5px; color: #555; padding: 2px 0; }
+        /* .final and .net are aliases — both produce the bold net amount row */
+        .totals-row.final,
+        .totals-row.net {
             border-top: 2px solid #000;
             margin-top: 5px;
             padding-top: 6px;
             font-weight: 700;
             font-size: 12px;
+            color: #000;
         }
+
+        /* ── Footer ──────────────────────────────── */
         .footer {
-            margin-top: 15px;
+            margin-top: 14px;
             padding-top: 10px;
             border-top: 1px solid #ddd;
         }
@@ -162,130 +184,136 @@
             justify-content: space-between;
             align-items: flex-start;
         }
-        .footer-left {
-            flex: 1;
-        }
+        .footer-left { flex: 1; }
         .footer-left h4 {
             font-size: 9px;
             margin-bottom: 4px;
             text-transform: uppercase;
+            font-weight: 700;
+            color: #000;
         }
-        .footer-left p {
-            font-size: 8px;
-            margin: 1px 0;
-            line-height: 1.3;
-        }
-        .footer-right {
-            text-align: right;
-        }
+        .footer-left p { font-size: 8.5px; margin: 1px 0; color: #444; line-height: 1.3; }
+        .footer-right { text-align: right; }
         .signature-line {
-            margin-top: 20px;
+            margin-top: 22px;
             padding-top: 5px;
             border-top: 1px solid #000;
-            width: 120px;
+            width: 130px;
             text-align: center;
-            font-size: 8px;
+            font-size: 8.5px;
+            color: #000;
         }
         .thank-you {
             text-align: center;
             margin-top: 10px;
             font-size: 10px;
-            font-weight: 600;
+            font-weight: 700;
+            color: #000;
         }
+        .generated-by {
+            text-align: center;
+            margin-top: 6px;
+            font-size: 8.5px;
+            color: #888;
+        }
+
+        /* ── Print ───────────────────────────────── */
         @media print {
-            body {
-                padding: 0;
-            }
-            .invoice-container {
-                padding: 10px;
-            }
-            @page {
-                size: A4;
-                margin: 10mm;
-            }
+            body { padding: 0; }
+            @page { size: A4; margin: 12mm; }
+            thead { background: #000 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            th    { color: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .title-badge { background: #000 !important; color: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            table  { page-break-inside: auto; }
+            tr     { page-break-inside: avoid; page-break-after: auto; }
+            thead  { display: table-header-group; }
+            .totals, .footer, .bill-to { page-break-inside: avoid; }
         }
     </style>
 </head>
 <body>
-    <div class="invoice-container">
-        <div class="header">
-            <div class="company-info">
-                <h1>{{COMPANY_NAME}}</h1>
-                <p><strong>Address:</strong> {{COMPANY_ADDRESS}}</p>
-                <p><strong>Phone:</strong> {{COMPANY_PHONE}}</p>
-                {{COMPANY_EMAIL_LINE}}
-                {{COMPANY_GST_LINE}}
-                {{COMPANY_LICENSE_LINE}}
+    <div class="header">
+        <div class="company-info">
+            <h1>{{COMPANY_NAME}}</h1>
+            <div class="company-contact">
+                {{COMPANY_CONTACT_SPANS}}
             </div>
-            <div class="invoice-details">
-                <h2>INVOICE</h2>
-                <p class="invoice-number">#{{INVOICE_NO}}</p>
-                <p>Date: {{DATE}}</p>
+            {{COMPANY_LICENSE_LINE}}
+        </div>
+        <div class="invoice-details">
+            <div class="title-badge">INVOICE</div>
+            <div class="inv-meta">
+                <div class="invoice-number">#{{INVOICE_NO}}</div>
+                <div>Date: {{DATE}}</div>
             </div>
         </div>
+    </div>
 
-        <div class="bill-to">
-            <h3>Bill To</h3>
-            <div class="customer-name">{{CUSTOMER_NAME}}</div>
-            {{CUSTOMER_PHONE_LINE}}
-            {{CUSTOMER_ADDRESS_LINE}}
+    <div class="bill-to">
+        <h3>Bill To</h3>
+        <div class="customer-name">{{CUSTOMER_NAME}}</div>
+        {{CUSTOMER_PHONE_LINE}}
+        {{CUSTOMER_ADDRESS_LINE}}
+        {{CUSTOMER_GST_LINE}}
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th style="width: 30%;">Item</th>
+                <th style="width: 10%;">Batch</th>
+                <th style="width: 10%;">Expiry</th>
+                <th class="text-right" style="width: 8%;">Qty</th>
+                <th class="text-right" style="width: 10%;">Rate</th>
+                <th class="text-right" style="width: 8%;">Disc%</th>
+                <th class="text-right" style="width: 8%;">Tax%</th>
+                <th class="text-right" style="width: 14%;">Amount</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{ITEMS_TABLE_ROWS}}
+        </tbody>
+    </table>
+
+    <div class="totals">
+        <div class="totals-row subtotal">
+            <span>Subtotal</span>
+            <span>&#8377;{{SUBTOTAL}}</span>
         </div>
-
-        <table>
-            <thead>
-                <tr>
-                    <th style="width: 30%;">Item</th>
-                    <th style="width: 10%;">Batch</th>
-                    <th style="width: 10%;">Expiry</th>
-                    <th class="text-right" style="width: 8%;">Qty</th>
-                    <th class="text-right" style="width: 10%;">Rate</th>
-                    <th class="text-right" style="width: 8%;">Disc%</th>
-                    <th class="text-right" style="width: 8%;">Tax%</th>
-                    <th class="text-right" style="width: 12%;">Amount</th>
-                </tr>
-            </thead>
-            <tbody>
-                {{ITEMS_TABLE_ROWS}}
-            </tbody>
-        </table>
-
-        <div class="totals">
-            <div class="totals-row">
-                <span>Subtotal</span>
-                <span>₹{{SUBTOTAL}}</span>
-            </div>
-            <div class="totals-row">
-                <span>Discount</span>
-                <span>-₹{{DISCOUNT}}</span>
-            </div>
-            <div class="totals-row">
-                <span>Tax (GST)</span>
-                <span>+₹{{TAX}}</span>
-            </div>
-            <div class="totals-row final">
-                <span>Net Amount</span>
-                <span>₹{{NET_AMOUNT}}</span>
-            </div>
+        <div class="totals-row">
+            <span>Discount</span>
+            <span>-&#8377;{{DISCOUNT}}</span>
         </div>
+        {{CGST_ROW}}
+        {{SGST_ROW}}
+        <div class="totals-row gst-line">
+            <span>Total Tax (GST)</span>
+            <span>+&#8377;{{TAX}}</span>
+        </div>
+        <div class="totals-row final">
+            <span>Net Amount</span>
+            <span>&#8377;{{NET_AMOUNT}}</span>
+        </div>
+    </div>
 
-        <div class="footer">
-            <div class="footer-content">
-                <div class="footer-left">
-                    <h4>Terms & Conditions</h4>
-                    <p>• Goods once sold will not be taken back or exchanged</p>
-                    <p>• All disputes subject to local jurisdiction only</p>
-                    <p>• Please check medicines before leaving the counter</p>
+    <div class="footer">
+        <div class="footer-content">
+            <div class="footer-left">
+                <h4>Terms &amp; Conditions</h4>
+                <p>&#8226; Goods once sold will not be taken back or exchanged</p>
+                <p>&#8226; All disputes subject to local jurisdiction only</p>
+                <p>&#8226; Please check items before leaving the counter</p>
+            </div>
+            <div class="footer-right">
+                <div class="signature-line">
+                    Authorized Signatory
                 </div>
-                <div class="footer-right">
-                    <div class="signature-line">
-                        Authorized Signatory
-                    </div>
-                </div>
-            </div>
-            <div class="thank-you">
-                Thank you for your business! Stay Healthy, Stay Happy 💊
             </div>
         </div>
+        <div class="thank-you">
+            Thank you for your business! Visit Again
+        </div>
+        <div class="generated-by">CoreG1 Management System</div>
     </div>
 </body>
 </html>

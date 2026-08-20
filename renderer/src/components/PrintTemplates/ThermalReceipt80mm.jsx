@@ -115,7 +115,7 @@ export default function ThermalReceipt80mm({ invoice, settings }) {
         <p>Payment Mode: {invoice.payment_mode}</p>
         <p className="thank-you">Thank You for Your Business!</p>
         <p>Please visit again</p>
-        <p className="powered-by">Powered by CoreG1 Pharmacy Management System</p>
+        <p className="powered-by">Powered by CoreG1 Inventory Management System</p>
       </div>
     </div>
   );

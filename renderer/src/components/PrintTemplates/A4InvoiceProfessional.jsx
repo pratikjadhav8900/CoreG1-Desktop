@@ -5,7 +5,7 @@ export default function A4InvoiceProfessional({ invoice, settings }) {
   const formatDate = (date) => {
     return new Date(date).toLocaleDateString('en-IN', {
       day: '2-digit',
-      month: '2-digit',
+      month: 'short',
       year: 'numeric'
     });
   };
@@ -27,21 +27,32 @@ export default function A4InvoiceProfessional({ invoice, settings }) {
 
   const taxBreakup = calculateTaxBreakup();
 
+  const companyContactParts = [
+    settings?.company_address,
+    settings?.company_phone ? `Phone: ${settings.company_phone}` : '',
+    settings?.company_email ? `Email: ${settings.company_email}` : '',
+    settings?.company_gst ? `GSTIN: ${settings.company_gst}` : ''
+  ].filter(Boolean);
+
   return (
     <div className="a4-invoice professional">
       {/* Header */}
       <div className="invoice-header">
         <div className="company-info">
           <h1>{settings?.company_name || 'CoreG1'}</h1>
-          <p>{settings?.company_address || ''}</p>
-          <p>Phone: {settings?.company_phone || ''}</p>
-          <p>Email: {settings?.company_email || ''}</p>
-          {settings?.company_gst && <p><strong>GSTIN:</strong> {settings.company_gst}</p>}
+          <div className="company-contact">
+            {companyContactParts.map((text, i) => (
+              <span key={i}>{text}</span>
+            ))}
+          </div>
+          {settings?.drug_license && (
+            <div className="license">License: {settings.drug_license}</div>
+          )}
         </div>
         <div className="invoice-title">
-          <h2>TAX INVOICE</h2>
+          <div className="title-badge">INVOICE</div>
           <div className="invoice-meta">
-            <p><strong>Invoice No:</strong> {invoice.invoice_no}</p>
+            <p><strong>#</strong> {invoice.invoice_no}</p>
             <p><strong>Date:</strong> {formatDate(invoice.sale_date)}</p>
           </div>
         </div>
@@ -50,12 +61,13 @@ export default function A4InvoiceProfessional({ invoice, settings }) {
       {/* Customer Details */}
       {invoice.customer_name && (
         <div className="customer-section">
-          <h3>Bill To:</h3>
+          <h3>Bill To</h3>
           <div className="customer-details">
-            <p><strong>{invoice.customer_name}</strong></p>
+            <p className="customer-name">{invoice.customer_name}</p>
             {invoice.customer_phone && <p>Phone: {invoice.customer_phone}</p>}
-            {invoice.customer_address && <p>{invoice.customer_address}</p>}
+            {invoice.customer_address && <p>Address: {invoice.customer_address}</p>}
             {invoice.customer_gst && <p>GSTIN: {invoice.customer_gst}</p>}
+            {invoice.customer_food_license_no && <p>FSSAI / Food Lic: {invoice.customer_food_license_no}</p>}
           </div>
         </div>
       )}
@@ -64,27 +76,27 @@ export default function A4InvoiceProfessional({ invoice, settings }) {
       <table className="items-table">
         <thead>
           <tr>
-            <th>S.No</th>
-            <th>Item Description</th>
-            <th>HSN</th>
-            <th>Batch</th>
-            <th>Qty</th>
-            <th>Rate</th>
-            <th>GST%</th>
-            <th>Amount</th>
+            <th style={{ width: '6%' }}>#</th>
+            <th style={{ width: '32%' }}>Item Description</th>
+            <th style={{ width: '12%' }}>HSN</th>
+            <th style={{ width: '12%' }}>Batch</th>
+            <th style={{ width: '8%', textAlign: 'right' }}>Qty</th>
+            <th style={{ width: '10%', textAlign: 'right' }}>Rate</th>
+            <th style={{ width: '8%', textAlign: 'right' }}>Tax%</th>
+            <th style={{ width: '12%', textAlign: 'right' }}>Amount</th>
           </tr>
         </thead>
         <tbody>
           {invoice.items?.map((item, index) => (
             <tr key={index}>
               <td>{index + 1}</td>
-              <td>{item.product_name}</td>
+              <td><strong>{item.product_name}</strong></td>
               <td>{item.hsn_code || '-'}</td>
               <td>{item.batch_no || '-'}</td>
-              <td>{item.quantity}</td>
-              <td>₹{item.rate.toFixed(2)}</td>
-              <td>{item.tax_rate}%</td>
-              <td>₹{item.amount.toFixed(2)}</td>
+              <td style={{ textAlign: 'right' }}>{item.quantity}</td>
+              <td style={{ textAlign: 'right' }}>₹{item.rate.toFixed(2)}</td>
+              <td style={{ textAlign: 'right' }}>{item.tax_rate}%</td>
+              <td style={{ textAlign: 'right' }}><strong>₹{item.amount.toFixed(2)}</strong></td>
             </tr>
           ))}
         </tbody>
@@ -93,29 +105,37 @@ export default function A4InvoiceProfessional({ invoice, settings }) {
       {/* Tax Breakup & Totals */}
       <div className="invoice-footer">
         <div className="tax-breakup">
-          <h4>Tax Breakup:</h4>
-          <table className="tax-table">
-            <thead>
-              <tr>
-                <th>GST%</th>
-                <th>Taxable Amount</th>
-                <th>Tax Amount</th>
-              </tr>
-            </thead>
-            <tbody>
-              {Object.entries(taxBreakup).map(([rate, values]) => (
-                <tr key={rate}>
-                  <td>{rate}%</td>
-                  <td>₹{values.taxable.toFixed(2)}</td>
-                  <td>₹{values.tax.toFixed(2)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          {Object.keys(taxBreakup).length > 0 && (
+            <>
+              <h4>Tax Breakup:</h4>
+              <table className="tax-table">
+                <thead>
+                  <tr>
+                    <th>GST%</th>
+                    <th>Taxable</th>
+                    <th>CGST</th>
+                    <th>SGST</th>
+                    <th>Tax Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {Object.entries(taxBreakup).map(([rate, values]) => (
+                    <tr key={rate}>
+                      <td>{rate}%</td>
+                      <td>₹{values.taxable.toFixed(2)}</td>
+                      <td>₹{(values.tax / 2).toFixed(2)}</td>
+                      <td>₹{(values.tax / 2).toFixed(2)}</td>
+                      <td>₹{values.tax.toFixed(2)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </>
+          )}
         </div>
 
         <div className="totals-section">
-          <div className="total-row">
+          <div className="total-row subtotal">
             <span>Subtotal:</span>
             <span>₹{invoice.total_amount.toFixed(2)}</span>
           </div>
@@ -125,46 +145,53 @@ export default function A4InvoiceProfessional({ invoice, settings }) {
               <span>-₹{invoice.discount.toFixed(2)}</span>
             </div>
           )}
-          <div className="total-row">
-            <span>Total GST:</span>
-            <span>₹{invoice.tax_amount.toFixed(2)}</span>
-          </div>
+          {invoice.tax_amount > 0 && (
+            <>
+              <div className="total-row gst-line">
+                <span>CGST (50%):</span>
+                <span>+₹{(invoice.tax_amount / 2).toFixed(2)}</span>
+              </div>
+              <div className="total-row gst-line">
+                <span>SGST (50%):</span>
+                <span>+₹{(invoice.tax_amount / 2).toFixed(2)}</span>
+              </div>
+            </>
+          )}
           <div className="total-row grand-total">
-            <span>Grand Total:</span>
+            <span>Net Amount:</span>
             <span>₹{invoice.net_amount.toFixed(2)}</span>
           </div>
-          <div className="total-row">
-            <span>Payment Mode:</span>
-            <span>{invoice.payment_mode}</span>
-          </div>
+          {invoice.payment_mode && (
+            <div className="total-row" style={{ marginTop: '4px', fontSize: '9px', color: '#555' }}>
+              <span>Payment Mode:</span>
+              <span>{invoice.payment_mode}</span>
+            </div>
+          )}
         </div>
       </div>
 
       {/* Terms & Conditions */}
       <div className="terms-section">
-        <h4>Terms & Conditions:</h4>
+        <h4>Terms &amp; Conditions:</h4>
         <ol>
           <li>Goods once sold will not be taken back or exchanged</li>
           <li>All disputes subject to local jurisdiction only</li>
-          <li>Prescription medicines sold only against valid prescription</li>
+          <li>Please check all items before leaving the counter</li>
         </ol>
       </div>
 
       {/* Signature */}
       <div className="signature-section">
         <div className="signature-box">
-          <p>Customer Signature</p>
-        </div>
-        <div className="signature-box">
           <p>Authorized Signatory</p>
-          <p className="company-name">{settings?.company_name || 'CoreG1'}</p>
+          <p style={{ fontWeight: 600 }}>{settings?.company_name || 'CoreG1'}</p>
         </div>
       </div>
 
       {/* Footer */}
       <div className="invoice-bottom-footer">
-        <p>This is a computer-generated invoice</p>
-        <p>Powered by CoreG1 Pharmacy Management System</p>
+        <p>Thank you for your business! Visit Again</p>
+        <p style={{ marginTop: '2px', color: '#aaa' }}>CoreG1 Management System</p>
       </div>
     </div>
   );

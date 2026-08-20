@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Save, X, Wallet, CreditCard, Banknote, Landmark } from 'lucide-react';
+import { Save, X, Wallet } from 'lucide-react';
 
 export default function ExpenseForm() {
   const navigate = useNavigate();
@@ -60,8 +60,16 @@ export default function ExpenseForm() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.category || !formData.amount || parseFloat(formData.amount) <= 0) {
-      alert('Please fill in all required fields accurately.');
+    if (!formData.expense_date || !formData.expense_date.trim()) {
+      alert('Expense Date is required');
+      return;
+    }
+    if (!formData.category || !formData.category.trim()) {
+      alert('Please select or enter an expense category');
+      return;
+    }
+    if (!formData.amount || isNaN(formData.amount) || parseFloat(formData.amount) <= 0) {
+      alert('Please enter a valid expense amount greater than zero');
       return;
     }
 
@@ -90,153 +98,127 @@ export default function ExpenseForm() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="w-12 h-12 border-4 border-primary-500 border-t-transparent rounded-full animate-spin"></div>
+      <div className="flex items-center justify-center min-h-[300px]">
+        <div className="w-8 h-8 border-2 border-primary-500 border-t-transparent rounded-full animate-spin"></div>
       </div>
     );
   }
 
   return (
-    <div className="max-w-2xl mx-auto space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="flex flex-col space-y-4 min-h-[calc(100vh-80px)]">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/5 pb-2.5">
         <div>
-          <h1 className="text-3xl font-bold text-gradient mb-2 flex items-center gap-3">
-            <Wallet className="text-primary-500" />
+          <h1 className="text-lg font-semibold text-slate-800 dark:text-slate-100 mb-0.5 flex items-center gap-2">
+            <Wallet size={18} className="text-blue-400" />
             {id ? 'Edit Expense' : 'New Expense'}
           </h1>
-          <p className="text-slate-500 dark:text-dark-400">{id ? 'Update expense details' : 'Record a new business expense'}</p>
+          <p className="text-[10px] text-slate-500 dark:text-dark-400">
+            {id ? 'Update business expense details and classification' : 'Record a new cash, cheque, or digital transaction'}
+          </p>
         </div>
-        <button
-          onClick={() => navigate('/expenses')}
-          className="p-2.5 rounded-full bg-white dark:bg-white/5 hover:bg-slate-50 dark:hover:bg-white/10 text-slate-400 dark:text-dark-400 transition-all shadow-sm border border-slate-200 dark:border-white/10"
-        >
-          <X size={24} />
-        </button>
-      </div>
-
-      <motion.form
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        onSubmit={handleSubmit}
-        className="card space-y-6"
-      >
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Date */}
-          <div>
-            <label className="block text-sm font-medium text-dark-200 mb-2">Expense Date *</label>
-            <input
-              type="date"
-              required
-              value={formData.expense_date}
-              onChange={(e) => setFormData({ ...formData, expense_date: e.target.value })}
-              className="input w-full"
-            />
-          </div>
-
-          {/* Amount */}
-          <div>
-            <label className="block text-sm font-bold text-slate-600 dark:text-dark-200 mb-2 uppercase tracking-wide text-[10px]">Amount (₹) *</label>
-            <input
-              type="number"
-              step="0.01"
-              min="0.01"
-              required
-              placeholder="0.00"
-              value={formData.amount}
-              onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
-              className="input w-full text-2xl font-black text-primary-600 dark:text-primary-400"
-            />
-          </div>
-        </div>
-
-        {/* Category */}
-        <div>
-          <label className="block text-sm font-medium text-dark-200 mb-2">Category *</label>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 mb-3">
-            {predefinedCategories.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setFormData({ ...formData, category: cat })}
-                className={`px-3 py-2 rounded-xl text-xs font-bold transition-all border ${
-                  formData.category === cat
-                    ? 'bg-primary-500 border-primary-500 text-white shadow-lg shadow-primary-500/30'
-                    : 'bg-white dark:bg-dark-800 border-slate-200 dark:border-white/5 text-slate-500 dark:text-dark-400 hover:border-primary-500/50'
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
-          <input
-            type="text"
-            required
-            placeholder="Or type custom category..."
-            value={formData.category}
-            onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-            className="input w-full"
-          />
-        </div>
-
-        {/* Payment Mode */}
-        <div>
-            <label className="block text-sm font-medium text-dark-200 mb-2">Payment Mode</label>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                {[
-                    { id: 'CASH', icon: Banknote, label: 'Cash' },
-                    { id: 'UPI', icon: CreditCard, label: 'UPI' },
-                    { id: 'CARD', icon: CreditCard, label: 'Card' },
-                    { id: 'CHEQUE', icon: Landmark, label: 'Cheque' }
-                ].map((mode) => {
-                    const Icon = mode.icon;
-                    return (
-                        <button
-                            key={mode.id}
-                            type="button"
-                            onClick={() => setFormData({ ...formData, payment_mode: mode.id })}
-                            className={`flex flex-col items-center gap-2 p-4 rounded-2xl border-2 transition-all ${
-                                formData.payment_mode === mode.id
-                                    ? 'border-primary-500 bg-primary-500/5 text-primary-600 dark:text-primary-400'
-                                    : 'border-slate-100 dark:border-white/5 bg-white dark:bg-dark-800 text-slate-400 dark:text-dark-400 hover:border-slate-200'
-                            }`}
-                        >
-                            <Icon size={24} />
-                            <span className="text-[10px] font-bold uppercase tracking-wider">{mode.label}</span>
-                        </button>
-                    );
-                })}
-            </div>
-        </div>
-
-        {/* Description */}
-        <div>
-          <label className="block text-sm font-medium text-dark-200 mb-2">Description / Remarks</label>
-          <textarea
-            placeholder="Add details about the expense..."
-            value={formData.description}
-            onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-            className="input w-full h-32 resize-none pt-3"
-          />
-        </div>
-
-        <div className="flex gap-4 pt-4">
-          <button
-            type="button"
-            onClick={() => navigate('/expenses')}
-            className="btn-secondary flex-1 flex items-center justify-center gap-2"
+        <div className="flex gap-2">
+          <button 
+            type="button" 
+            onClick={() => navigate('/expenses')} 
+            className="btn-secondary py-1.5 px-3 shadow-sm flex items-center gap-1.5 text-xs text-slate-300 hover:bg-white/5 border border-white/10"
           >
+            <X size={14} />
             Cancel
           </button>
-          <button
-            type="submit"
-            disabled={saving}
-            className="btn-primary flex-1 flex items-center justify-center gap-2"
+          <button 
+            type="button" 
+            onClick={handleSubmit} 
+            disabled={saving} 
+            className="btn-primary py-1.5 px-3.5 flex items-center gap-1.5 text-xs font-semibold"
           >
-            <Save size={20} />
+            <Save size={14} />
             {saving ? 'Saving...' : (id ? 'Update Expense' : 'Save Expense')}
           </button>
         </div>
-      </motion.form>
+      </div>
+
+      {/* Form Card */}
+      <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="card p-4 max-w-2xl">
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[10px] font-bold text-dark-300 mb-1 uppercase tracking-wider">
+                Expense Date *
+              </label>
+              <input
+                type="date"
+                required
+                value={formData.expense_date}
+                onChange={(e) => setFormData({ ...formData, expense_date: e.target.value })}
+                className="input py-1.5 px-3 text-xs w-full bg-dark-800 border-white/10 text-white focus:border-primary-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-bold text-dark-300 mb-1 uppercase tracking-wider">
+                Amount (₹) *
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                min="0.01"
+                required
+                value={formData.amount}
+                onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
+                className="input py-1.5 px-3 text-xs w-full bg-dark-800 border-white/10 text-white font-bold focus:border-primary-500"
+                placeholder="0.00"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-bold text-dark-300 mb-1 uppercase tracking-wider">
+                Category *
+              </label>
+              <select
+                value={formData.category}
+                onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                className="input py-1.5 px-3 text-xs w-full bg-dark-800 border-white/10 text-white focus:border-primary-500"
+              >
+                <option value="">Select Category</option>
+                {predefinedCategories.map((cat, idx) => (
+                  <option key={idx} value={cat}>{cat}</option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-bold text-dark-300 mb-1 uppercase tracking-wider">
+                Payment Mode
+              </label>
+              <select
+                value={formData.payment_mode}
+                onChange={(e) => setFormData({ ...formData, payment_mode: e.target.value })}
+                className="input py-1.5 px-3 text-xs w-full bg-dark-800 border-white/10 text-white focus:border-primary-500 font-bold"
+              >
+                <option value="CASH">Cash</option>
+                <option value="BANK_TRANSFER">Bank Transfer (IMPS/NEFT)</option>
+                <option value="UPI">UPI / Digital</option>
+                <option value="CHEQUE">Cheque</option>
+                <option value="CARD">Debit/Credit Card</option>
+              </select>
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="block text-[10px] font-bold text-dark-300 mb-1 uppercase tracking-wider">
+                Description / Memo
+              </label>
+              <textarea
+                value={formData.description}
+                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                className="input py-1.5 px-3 text-xs w-full bg-dark-800 border-white/10 text-white focus:border-primary-500 font-medium"
+                rows="3"
+                placeholder="Details about vendor, purpose, or reference numbers..."
+              />
+            </div>
+          </div>
+        </form>
+      </motion.div>
     </div>
   );
 }

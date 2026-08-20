@@ -12,18 +12,18 @@ export default function ShortcutHelp() {
   }, []);
 
   const shortcuts = [
-    { category: 'Navigation', items: [
-      { keys: ['F2'], description: 'New Sale' },
-      { keys: ['F3'], description: 'Search Products' },
-      { keys: ['F4'], description: 'Add Customer' },
-      { keys: ['F5'], description: 'Refresh Page' },
-      { keys: ['F1'], description: 'Show This Help' },
+    { category: 'Navigation Shortcuts', items: [
+      { keys: ['F2'], description: 'New Sale Billing' },
+      { keys: ['F3'], description: 'Search Catalog Products' },
+      { keys: ['F4'], description: 'Add New Customer Profile' },
+      { keys: ['F5'], description: 'Refresh Current Page' },
+      { keys: ['F1'], description: 'Toggle Keymap Help' },
     ]},
-    { category: 'Actions', items: [
-      { keys: ['Ctrl', 'P'], description: 'Print Invoice' },
-      { keys: ['Ctrl', 'S'], description: 'Save' },
-      { keys: ['Ctrl', 'N'], description: 'New Sale' },
-      { keys: ['Esc'], description: 'Close/Cancel' },
+    { category: 'Billing Workspace Actions', items: [
+      { keys: ['Ctrl', 'P'], description: 'Print / Save Invoice Receipt' },
+      { keys: ['Ctrl', 'S'], description: 'Save Transaction Order' },
+      { keys: ['Ctrl', 'N'], description: 'Clear Cart / New Sale' },
+      { keys: ['Esc'], description: 'Close / Cancel Modal Dialog' },
     ]},
   ];
 
@@ -31,64 +31,53 @@ export default function ShortcutHelp() {
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-        {/* Backdrop */}
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        {/* Modal Container */}
         <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-          onClick={() => setIsOpen(false)}
-        />
-
-        {/* Modal */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95, y: 20 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95, y: 20 }}
-          className="relative glass rounded-2xl p-6 w-full max-w-2xl max-h-[80vh] overflow-auto custom-scrollbar"
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, scale: 0.95 }}
+          className="relative bg-dark-800 border border-white/10 rounded-xl w-full max-w-lg shadow-2xl overflow-hidden"
         >
           {/* Header */}
-          <div className="flex items-center justify-between mb-6">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-primary-500/20 rounded-lg">
-                <Keyboard className="w-6 h-6 text-primary-400" />
-              </div>
+          <div className="p-4 border-b border-white/10 flex justify-between items-center bg-dark-800/95">
+            <div className="flex items-center gap-2">
+              <Keyboard className="w-5 h-5 text-blue-400" />
               <div>
-                <h2 className="text-2xl font-bold text-dark-50">Keyboard Shortcuts</h2>
-                <p className="text-dark-400 text-sm">Quick access to common actions</p>
+                <h2 className="text-sm font-bold text-white uppercase tracking-wider">Keyboard Shortcuts</h2>
+                <p className="text-dark-400 text-[10px]">POS billing workspace keymap controls</p>
               </div>
             </div>
             <button
               onClick={() => setIsOpen(false)}
-              className="p-2 hover:bg-white/10 rounded-lg transition-colors"
+              className="p-1 hover:bg-white/10 rounded text-dark-400 hover:text-white transition-colors"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" />
             </button>
           </div>
 
           {/* Shortcuts List */}
-          <div className="space-y-6">
+          <div className="p-4 space-y-4 max-h-[60vh] overflow-y-auto custom-scrollbar">
             {shortcuts.map((category) => (
-              <div key={category.category}>
-                <h3 className="text-lg font-semibold text-dark-200 mb-3">
+              <div key={category.category} className="space-y-1.5">
+                <h3 className="text-[10px] font-bold text-dark-300 uppercase tracking-widest border-b border-white/5 pb-1">
                   {category.category}
                 </h3>
-                <div className="space-y-2">
+                <div className="space-y-1">
                   {category.items.map((shortcut, index) => (
                     <div
                       key={index}
-                      className="flex items-center justify-between p-3 glass-hover rounded-lg"
+                      className="flex items-center justify-between p-2 rounded hover:bg-white/5 transition-colors"
                     >
-                      <span className="text-dark-100">{shortcut.description}</span>
-                      <div className="flex items-center gap-1">
+                      <span className="text-xs text-slate-300">{shortcut.description}</span>
+                      <div className="flex items-center gap-1.5">
                         {shortcut.keys.map((key, keyIndex) => (
                           <span key={keyIndex} className="flex items-center gap-1">
-                            <kbd className="px-3 py-1.5 bg-dark-800 border border-white/20 rounded-lg text-sm font-mono text-dark-100 shadow-lg">
+                            <kbd className="px-1.5 py-0.5 bg-dark-900 border border-white/10 rounded text-[10px] font-mono font-bold text-white shadow">
                               {key}
                             </kbd>
                             {keyIndex < shortcut.keys.length - 1 && (
-                              <span className="text-dark-400">+</span>
+                              <span className="text-dark-400 text-xs">+</span>
                             )}
                           </span>
                         ))}
@@ -101,9 +90,9 @@ export default function ShortcutHelp() {
           </div>
 
           {/* Footer */}
-          <div className="mt-6 pt-4 border-t border-white/10">
-            <p className="text-dark-400 text-sm text-center">
-              Press <kbd className="px-2 py-1 bg-dark-800 border border-white/20 rounded text-xs font-mono">F1</kbd> anytime to show this help
+          <div className="p-3 bg-dark-900/35 border-t border-white/10 text-center">
+            <p className="text-dark-400 text-[10px]">
+              Press <kbd className="px-1.5 py-0.5 bg-dark-900 border border-white/10 rounded text-[9px] font-mono font-bold text-white">F1</kbd> at any time to toggle this keymap reference
             </p>
           </div>
         </motion.div>

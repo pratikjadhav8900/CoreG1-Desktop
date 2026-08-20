@@ -57,7 +57,7 @@ export default function PaymentEntryModal({ isOpen, onClose, saleId, saleAmount,
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.95 }}
-          className="bg-dark-800 rounded-xl border border-white/10 shadow-2xl max-w-md w-full"
+          className="bg-dark-800 rounded-lg border border-white/[0.07] shadow-2xl max-w-md w-full"
         >
           {/* Header */}
           <div className="p-6 border-b border-white/10 flex justify-between items-center">
@@ -84,9 +84,9 @@ export default function PaymentEntryModal({ isOpen, onClose, saleId, saleAmount,
                 <button
                   type="button"
                   onClick={() => setFormData({ ...formData, entry_type: 'CASH' })}
-                  className={`p-3 rounded-lg border-2 transition-all ${
+                  className={`p-3 rounded-md border transition-colors ${
                     formData.entry_type === 'CASH'
-                      ? 'border-primary-500 bg-primary-500/10 text-primary-400'
+                      ? 'border-blue-500 bg-blue-600/10 text-blue-400'
                       : 'border-white/10 text-dark-300 hover:border-white/20'
                   }`}
                 >
@@ -96,9 +96,9 @@ export default function PaymentEntryModal({ isOpen, onClose, saleId, saleAmount,
                 <button
                   type="button"
                   onClick={() => setFormData({ ...formData, entry_type: 'CHEQUE' })}
-                  className={`p-3 rounded-lg border-2 transition-all ${
+                  className={`p-3 rounded-md border transition-colors ${
                     formData.entry_type === 'CHEQUE'
-                      ? 'border-primary-500 bg-primary-500/10 text-primary-400'
+                      ? 'border-blue-500 bg-blue-600/10 text-blue-400'
                       : 'border-white/10 text-dark-300 hover:border-white/20'
                   }`}
                 >

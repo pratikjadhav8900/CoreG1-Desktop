@@ -30,12 +30,14 @@ contextBridge.exposeInMainWorld('electronAPI', {
         updateStatus: (id, status) => ipcRenderer.invoke('sales:updateStatus', id, status),
         delete: (id) => ipcRenderer.invoke('sales:delete', id),
         generateInvoice: (id) => ipcRenderer.invoke('sales:generateInvoice', id),
+        downloadInvoicePDF: (id) => ipcRenderer.invoke('sales:downloadInvoicePDF', id),
         getPaymentEntries: (saleId) => ipcRenderer.invoke('sales:getPaymentEntries', saleId),
         createPaymentEntry: (data) => ipcRenderer.invoke('sales:createPaymentEntry', data),
         updateDeliveryStatus: (id, status) => ipcRenderer.invoke('sales:updateDeliveryStatus', id, status),
         updateCashReceivedStatus: (id, status, date) => ipcRenderer.invoke('sales:updateCashReceivedStatus', id, status, date),
         getCreditSales: (filters) => ipcRenderer.invoke('sales:getCreditSales', filters),
         getDailyCredit: () => ipcRenderer.invoke('sales:getDailyCredit'),
+        getCustomerHistory: (customerId) => ipcRenderer.invoke('sales:getCustomerHistory', customerId),
     },
 
     // Purchases
@@ -46,6 +48,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
         update: (id, data) => ipcRenderer.invoke('purchases:update', id, data),
         updateStatus: (id, status) => ipcRenderer.invoke('purchases:updateStatus', { id, status }),
         delete: (id) => ipcRenderer.invoke('purchases:delete', id),
+        downloadPDF: (id) => ipcRenderer.invoke('purchases:downloadPDF', id),
     },
 
     // Suppliers
@@ -67,6 +70,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
         delete: (id) => ipcRenderer.invoke('customers:delete', id),
         getLedger: (id) => ipcRenderer.invoke('customers:getLedger', id),
         createInline: (data) => ipcRenderer.invoke('customers:createInline', data),
+        downloadLedgerPDF: (id) => ipcRenderer.invoke('customers:downloadLedgerPDF', id),
     },
 
     // Inventory

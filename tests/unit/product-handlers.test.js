@@ -18,14 +18,14 @@ describe('Product Management Tests', () => {
             const productId = execute(`
         INSERT INTO products (code, name, category, manufacturer, unit, mrp, purchase_rate, sale_rate, gst_rate, reorder_level)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `, ['TEST001', 'Test Medicine', 'Tablets', 'TestCo', 'STRIP', 100, 60, 90, 12, 10]);
+      `, ['TEST001', 'Test Product', 'Electronics', 'TestCo', 'PCS', 100, 60, 90, 12, 10]);
 
             expect(productId).toBeTruthy();
 
             const product = queryOne('SELECT * FROM products WHERE id = ?', [productId]);
             expect(product).toBeTruthy();
             expect(product.code).toBe('TEST001');
-            expect(product.name).toBe('Test Medicine');
+            expect(product.name).toBe('Test Product');
             expect(product.mrp).toBe(100);
         });
 
@@ -33,13 +33,13 @@ describe('Product Management Tests', () => {
             execute(`
         INSERT INTO products (code, name, category, manufacturer, unit, mrp, purchase_rate, sale_rate, gst_rate)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `, ['DUP001', 'Product 1', 'Tablets', 'TestCo', 'STRIP', 100, 60, 90, 12]);
+      `, ['DUP001', 'Product 1', 'Electronics', 'TestCo', 'PCS', 100, 60, 90, 12]);
 
             expect(() => {
                 execute(`
           INSERT INTO products (code, name, category, manufacturer, unit, mrp, purchase_rate, sale_rate, gst_rate)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-        `, ['DUP001', 'Product 2', 'Tablets', 'TestCo', 'STRIP', 100, 60, 90, 12]);
+        `, ['DUP001', 'Product 2', 'Electronics', 'TestCo', 'PCS', 100, 60, 90, 12]);
             }).toThrow();
         });
 
@@ -119,29 +119,29 @@ describe('Product Management Tests', () => {
         test('should search products by name', () => {
             const results = query(`
         SELECT * FROM products WHERE name LIKE ? AND is_active = 1
-      `, ['%Paracetamol%']);
+      `, ['%Mouse%']);
 
             expect(results.length).toBeGreaterThan(0);
-            expect(results[0].name).toContain('Paracetamol');
+            expect(results[0].name).toContain('Mouse');
         });
 
         test('should search products by code', () => {
             const results = query(`
         SELECT * FROM products WHERE code = ? AND is_active = 1
-      `, ['MED001']);
+      `, ['PROD001']);
 
             expect(results.length).toBe(1);
-            expect(results[0].code).toBe('MED001');
+            expect(results[0].code).toBe('PROD001');
         });
 
         test('should filter products by category', () => {
             const results = query(`
         SELECT * FROM products WHERE category = ? AND is_active = 1
-      `, ['Tablets']);
+      `, ['Electronics']);
 
             expect(results.length).toBeGreaterThan(0);
             results.forEach(product => {
-                expect(product.category).toBe('Tablets');
+                expect(product.category).toBe('Electronics');
             });
         });
     });
@@ -158,7 +158,7 @@ describe('Product Management Tests', () => {
         LEFT JOIN inventory i ON p.id = i.product_id
         WHERE p.code = ?
         GROUP BY p.id
-      `, ['MED001']);
+      `, ['PROD001']);
 
             expect(result).toBeTruthy();
             expect(result.total_stock).toBeGreaterThan(0);
@@ -168,7 +168,7 @@ describe('Product Management Tests', () => {
             await seedTestData();
 
             // Update inventory to be below reorder level
-            const product = queryOne('SELECT id, reorder_level FROM products WHERE code = ?', ['MED001']);
+            const product = queryOne('SELECT id, reorder_level FROM products WHERE code = ?', ['PROD001']);
             execute('UPDATE inventory SET quantity = ? WHERE product_id = ?', [5, product.id]);
 
             const lowStockProducts = query(`

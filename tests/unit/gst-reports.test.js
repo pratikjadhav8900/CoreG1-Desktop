@@ -23,7 +23,7 @@ describe('GST and Tax Reports', () => {
 
             const productId = execute(`
         INSERT INTO products (code, name, sale_rate, gst_rate, hsn_code, uqc)
-        VALUES ('MED001', 'Medicine 1', 100, 12, '30049099', 'NOS')
+        VALUES ('PROD001', 'Product 1', 100, 12, '84716099', 'NOS')
       `);
 
             // Create sale
@@ -59,7 +59,7 @@ describe('GST and Tax Reports', () => {
 
             const productId = execute(`
         INSERT INTO products (code, name, sale_rate, gst_rate)
-        VALUES ('MED002', 'Medicine 2', 50, 5)
+        VALUES ('PROD002', 'Product 2', 50, 5)
       `);
 
             const saleId = execute(`
@@ -93,7 +93,7 @@ describe('GST and Tax Reports', () => {
 
             const productId = execute(`
         INSERT INTO products (code, name, sale_rate, gst_rate)
-        VALUES ('MED003', 'Expensive Medicine', 25000, 18)
+        VALUES ('PROD003', 'Expensive Product', 25000, 18)
       `);
 
             const saleId = execute(`
@@ -125,7 +125,7 @@ describe('GST and Tax Reports', () => {
         test('should calculate CGST and SGST correctly (50-50 split)', () => {
             const productId = execute(`
         INSERT INTO products (code, name, sale_rate, gst_rate)
-        VALUES ('MED004', 'Medicine 4', 100, 12)
+        VALUES ('PROD004', 'Product 4', 100, 12)
       `);
 
             const customerId = execute(`
@@ -168,17 +168,17 @@ describe('GST and Tax Reports', () => {
 
             const product1 = execute(`
         INSERT INTO products (code, name, sale_rate, gst_rate)
-        VALUES ('MED005', 'Medicine 5%', 100, 5)
+        VALUES ('PROD005', 'Product 5%', 100, 5)
       `);
 
             const product2 = execute(`
         INSERT INTO products (code, name, sale_rate, gst_rate)
-        VALUES ('MED006', 'Medicine 12%', 100, 12)
+        VALUES ('PROD006', 'Product 12%', 100, 12)
       `);
 
             const product3 = execute(`
         INSERT INTO products (code, name, sale_rate, gst_rate)
-        VALUES ('MED007', 'Medicine 18%', 100, 18)
+        VALUES ('PROD007', 'Product 18%', 100, 18)
       `);
 
             const saleId = execute(`
@@ -218,17 +218,17 @@ describe('GST and Tax Reports', () => {
 
             const product1 = execute(`
         INSERT INTO products (code, name, sale_rate, gst_rate, hsn_code, uqc)
-        VALUES ('MED008', 'Medicine HSN1', 100, 12, '30049099', 'NOS')
+        VALUES ('PROD008', 'Product HSN1', 100, 12, '84716099', 'NOS')
       `);
 
             const product2 = execute(`
         INSERT INTO products (code, name, sale_rate, gst_rate, hsn_code, uqc)
-        VALUES ('MED009', 'Medicine HSN1 v2', 150, 12, '30049099', 'NOS')
+        VALUES ('PROD009', 'Product HSN1 v2', 150, 12, '84716099', 'NOS')
       `);
 
             const product3 = execute(`
         INSERT INTO products (code, name, sale_rate, gst_rate, hsn_code, uqc)
-        VALUES ('MED010', 'Medicine HSN2', 200, 18, '30049098', 'NOS')
+        VALUES ('PROD010', 'Product HSN2', 200, 18, '84716098', 'NOS')
       `);
 
             const saleId = execute(`
@@ -256,8 +256,8 @@ describe('GST and Tax Reports', () => {
       `, [saleId]);
 
             expect(hsnSummary).toHaveLength(2);
-            expect(hsnSummary[0].hsn_code).toBe('30049098');
-            expect(hsnSummary[1].hsn_code).toBe('30049099');
+            expect(hsnSummary[0].hsn_code).toBe('84716098');
+            expect(hsnSummary[1].hsn_code).toBe('84716099');
             expect(hsnSummary[1].total_quantity).toBe(20); // 10 + 10
         });
     });
@@ -272,7 +272,7 @@ describe('GST and Tax Reports', () => {
 
             const productId = execute(`
         INSERT INTO products (code, name, sale_rate, gst_rate)
-        VALUES ('MED011', 'Medicine 11', 100, 18)
+        VALUES ('PROD011', 'Product 11', 100, 18)
       `);
 
             const saleId = execute(`

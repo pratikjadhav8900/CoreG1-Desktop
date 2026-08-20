@@ -119,7 +119,6 @@ export default function Settings() {
       setSaving(true);
       await window.electronAPI.users.updateProfile(profile);
       alert('Profile updated successfully!');
-      // Force reload to update header (could use context for better UX)
       window.location.reload(); 
     } catch (error) {
       console.error('Failed to update profile:', error);
@@ -140,7 +139,6 @@ export default function Settings() {
         const uploadResult = await window.electronAPI.users.uploadAvatar(result.filePaths[0]);
         if (uploadResult.success) {
             setProfile(prev => ({ ...prev, avatar: uploadResult.path }));
-            // Force reload to see change immediately
             window.location.reload();
         }
       }
@@ -200,225 +198,267 @@ export default function Settings() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-full">
-        <div className="w-12 h-12 border-4 border-primary-500 border-t-transparent rounded-full animate-spin"></div>
+      <div className="flex items-center justify-center min-h-[300px]">
+        <div className="w-8 h-8 border-2 border-primary-500 border-t-transparent rounded-full animate-spin"></div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold text-gradient mb-2">Settings</h1>
-        <p className="text-slate-500 dark:text-dark-400">Configure application settings</p>
+    <div className="flex flex-col space-y-4 min-h-[calc(100vh-80px)]">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/5 pb-2.5">
+        <div>
+          <h1 className="text-lg font-semibold text-slate-800 dark:text-slate-100 mb-0.5 flex items-center gap-2">
+            <SettingsIcon size={18} className="text-blue-400" />
+            System Settings
+          </h1>
+          <p className="text-[10px] text-slate-500 dark:text-dark-400">Configure corporate identity, thresholds, targets, and security profile</p>
+        </div>
+        <button 
+          onClick={handleSave} 
+          disabled={saving} 
+          className="btn-primary py-1.5 px-3.5 flex items-center gap-1.5 text-xs font-semibold shrink-0"
+        >
+          <Save size={14} />
+          <span>{saving ? 'Saving...' : 'Save Settings'}</span>
+        </button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Company Information */}
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="card">
-          <div className="flex items-center gap-4 mb-6">
-            <div className="p-3 rounded-2xl bg-gradient-to-br from-primary-500 to-primary-700 shadow-lg shadow-primary-500/25">
-              <Building2 size={24} className="text-white" />
-            </div>
-            <h3 className="text-xl font-black text-slate-800 dark:text-white tracking-tight">Company Info</h3>
+        <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="card p-4">
+          <div className="flex items-center gap-2 mb-3 pb-1 border-b border-white/5">
+            <Building2 size={16} className="text-primary-400" />
+            <h3 className="text-xs font-black text-white uppercase tracking-wider">Company Identity</h3>
           </div>
 
-          <div className="space-y-4">
+          <div className="space-y-3">
             <div>
-              <label className="block text-[10px] font-black text-slate-500 dark:text-dark-200 mb-2 uppercase tracking-widest">Company Name</label>
+              <label className="block text-[10px] font-bold text-dark-300 mb-1 uppercase tracking-wider">Company Name</label>
               <input
                 type="text"
                 name="company_name"
                 value={settings.company_name}
                 onChange={handleChange}
-                className="input w-full font-bold text-slate-800"
-                placeholder="CoreG1"
+                className="input py-1.5 px-3 text-xs w-full bg-dark-800 border-white/10 text-white font-bold"
+                placeholder="CoreG1 Store"
               />
             </div>
 
             <div>
-              <label className="block text-[10px] font-black text-slate-500 dark:text-dark-200 mb-2 uppercase tracking-widest">Address</label>
+              <label className="block text-[10px] font-bold text-dark-300 mb-1 uppercase tracking-wider">Company Address</label>
               <textarea
                 name="company_address"
                 value={settings.company_address}
                 onChange={handleChange}
-                rows="3"
-                className="input w-full"
-                placeholder="Company address"
+                rows="2"
+                className="input py-1.5 px-3 text-xs w-full bg-dark-800 border-white/10 text-white"
+                placeholder="Full address"
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-[10px] font-black text-slate-500 dark:text-dark-200 mb-2 uppercase tracking-widest">Phone</label>
+                <label className="block text-[10px] font-bold text-dark-300 mb-1 uppercase tracking-wider">Phone</label>
                 <input
                   type="tel"
                   name="company_phone"
                   value={settings.company_phone}
                   onChange={handleChange}
-                  className="input w-full"
+                  className="input py-1.5 px-3 text-xs w-full bg-dark-800 border-white/10 text-white font-mono"
                   placeholder="+91 1234567890"
                 />
               </div>
 
               <div>
-                <label className="block text-[10px] font-black text-slate-500 dark:text-dark-200 mb-2 uppercase tracking-widest">Email</label>
+                <label className="block text-[10px] font-bold text-dark-300 mb-1 uppercase tracking-wider">Email</label>
                 <input
                   type="email"
                   name="company_email"
                   value={settings.company_email}
                   onChange={handleChange}
-                  className="input w-full"
-                  placeholder="info@davaw.com"
+                  className="input py-1.5 px-3 text-xs w-full bg-dark-800 border-white/10 text-white"
+                  placeholder="info@coreg1.com"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-[10px] font-black text-slate-500 dark:text-dark-200 mb-2 uppercase tracking-widest">GST Number</label>
+              <label className="block text-[10px] font-bold text-dark-300 mb-1 uppercase tracking-wider">GSTIN Number</label>
               <input
                 type="text"
                 name="company_gst"
                 value={settings.company_gst}
                 onChange={handleChange}
-                className="input w-full font-mono"
-                placeholder="27XXXXX1234X1ZX"
+                className="input py-1.5 px-3 text-xs w-full bg-dark-800 border-white/10 text-white font-mono uppercase"
+                placeholder="27AAAAA0000A1Z5"
               />
             </div>
           </div>
         </motion.div>
 
         {/* Application Settings */}
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="card">
-          <div className="flex items-center gap-4 mb-6">
-            <div className="p-3 rounded-2xl bg-gradient-to-br from-cyan-500 to-cyan-700 shadow-lg shadow-cyan-500/25">
-              <SettingsIcon size={24} className="text-white" />
-            </div>
-            <h3 className="text-xl font-black text-slate-800 dark:text-white tracking-tight">App Preferences</h3>
+        <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }} className="card p-4">
+          <div className="flex items-center gap-2 mb-3 pb-1 border-b border-white/5">
+            <SettingsIcon size={16} className="text-primary-400" />
+            <h3 className="text-xs font-black text-white uppercase tracking-wider">App Preferences</h3>
           </div>
 
-          <div className="space-y-4">
-            <div>
-              <label className="block text-[10px] font-black text-slate-500 dark:text-dark-200 mb-2 uppercase tracking-widest">Invoice Prefix</label>
-              <input
-                type="text"
-                name="invoice_prefix"
-                value={settings.invoice_prefix}
-                onChange={handleChange}
-                className="input w-full font-bold"
-                placeholder="INV"
-              />
+          <div className="space-y-3">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[10px] font-bold text-dark-300 mb-1 uppercase tracking-wider">Invoice Prefix</label>
+                <input
+                  type="text"
+                  name="invoice_prefix"
+                  value={settings.invoice_prefix}
+                  onChange={handleChange}
+                  className="input py-1.5 px-3 text-xs w-full bg-dark-800 border-white/10 text-white font-bold"
+                  placeholder="INV"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold text-dark-300 mb-1 uppercase tracking-wider">Currency Symbol</label>
+                <input
+                  type="text"
+                  name="currency_symbol"
+                  value={settings.currency_symbol}
+                  onChange={handleChange}
+                  className="input py-1.5 px-3 text-xs w-full bg-dark-800 border-white/10 text-white font-bold text-center"
+                  placeholder="₹"
+                />
+              </div>
             </div>
 
-            <div>
-              <label className="block text-[10px] font-black text-slate-500 dark:text-dark-200 mb-2 uppercase tracking-widest">Currency Symbol</label>
-              <input
-                type="text"
-                name="currency_symbol"
-                value={settings.currency_symbol}
-                onChange={handleChange}
-                className="input w-full font-bold text-center text-lg"
-                placeholder="₹"
-              />
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[10px] font-bold text-dark-300 mb-1 uppercase tracking-wider">Low Stock Watch (days)</label>
+                <input
+                  type="number"
+                  name="low_stock_days"
+                  value={settings.low_stock_days}
+                  onChange={handleChange}
+                  className="input py-1.5 px-3 text-xs w-full bg-dark-800 border-white/10 text-white font-mono"
+                  placeholder="30"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold text-dark-300 mb-1 uppercase tracking-wider">Expiry Alert (days before)</label>
+                <input
+                  type="number"
+                  name="expiry_alert_days"
+                  value={settings.expiry_alert_days}
+                  onChange={handleChange}
+                  className="input py-1.5 px-3 text-xs w-full bg-dark-800 border-white/10 text-white font-mono"
+                  placeholder="30"
+                />
+              </div>
             </div>
 
-            <div>
-              <label className="block text-[10px] font-black text-slate-500 dark:text-dark-200 mb-2 uppercase tracking-widest">Low Stock Alert (days)</label>
-              <input
-                type="number"
-                name="low_stock_days"
-                value={settings.low_stock_days}
-                onChange={handleChange}
-                className="input w-full"
-                placeholder="30"
-              />
-            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[10px] font-bold text-dark-300 mb-1 uppercase tracking-wider">Monthly Sales Target (₹)</label>
+                <input
+                  type="number"
+                  name="monthlySalesTarget"
+                  value={settings.monthlySalesTarget || '100000'}
+                  onChange={handleChange}
+                  className="input py-1.5 px-3 text-xs w-full bg-dark-800 border-white/10 text-white font-mono"
+                  placeholder="100000"
+                />
+              </div>
 
-            <div>
-              <label className="block text-[10px] font-black text-slate-500 dark:text-dark-200 mb-2 uppercase tracking-widest">Expiry Alert (days before)</label>
-              <input
-                type="number"
-                name="expiry_alert_days"
-                value={settings.expiry_alert_days}
-                onChange={handleChange}
-                className="input w-full"
-                placeholder="30"
-              />
+              <div>
+                <label className="block text-[10px] font-bold text-dark-300 mb-1 uppercase tracking-wider">Yearly Sales Target (₹)</label>
+                <input
+                  type="number"
+                  name="yearlySalesTarget"
+                  value={settings.yearlySalesTarget || '1200000'}
+                  onChange={handleChange}
+                  className="input py-1.5 px-3 text-xs w-full bg-dark-800 border-white/10 text-white font-mono"
+                  placeholder="1200000"
+                />
+              </div>
             </div>
           </div>
         </motion.div>
       </div>
 
-
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* User Profile */}
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="card">
-          <div className="flex items-center gap-4 mb-6">
-            <div className="p-3 rounded-2xl bg-gradient-to-br from-purple-500 to-purple-700 shadow-lg shadow-purple-500/25">
-              <SettingsIcon size={24} className="text-white" />
-            </div>
-            <h3 className="text-xl font-black text-slate-800 dark:text-white tracking-tight">User Profile</h3>
+        <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="card p-4">
+          <div className="flex items-center gap-2 mb-3 pb-1 border-b border-white/5">
+            <SettingsIcon size={16} className="text-primary-400" />
+            <h3 className="text-xs font-black text-white uppercase tracking-wider">User Profile</h3>
           </div>
 
-          <div className="space-y-6">
+          <div className="space-y-4">
              {/* Avatar */}
-             <div className="flex items-center gap-6">
+             <div className="flex items-center gap-4">
                 <div 
                     onClick={handleAvatarUpload}
-                    className="w-24 h-24 rounded-full bg-gray-100 dark:bg-dark-800 border-2 border-dashed border-gray-300 dark:border-dark-600 flex items-center justify-center cursor-pointer hover:border-primary-500 dark:hover:border-primary-500 overflow-hidden relative group"
+                    className="w-16 h-16 rounded-full bg-dark-900 border border-dashed border-white/10 flex items-center justify-center cursor-pointer hover:border-primary-500 overflow-hidden relative group"
                 >
                     {profile.avatar ? (
                         <img src={`file://${profile.avatar}`} alt="Profile" className="w-full h-full object-cover" />
                     ) : (
-                        <span className="text-4xl text-gray-400 dark:text-dark-400 group-hover:text-primary-500 transition-colors">
+                        <span className="text-2xl text-dark-400 group-hover:text-primary-500 transition-colors">
                             {profile.fullName ? profile.fullName.charAt(0).toUpperCase() : 'A'}
                         </span>
                     )}
                     <div className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                        <span className="text-xs text-white">Change</span>
+                        <span className="text-[9px] text-white uppercase font-bold">Change</span>
                     </div>
                 </div>
                 <div>
-                    <h4 className="font-medium text-gray-900 dark:text-white">Profile Photo</h4>
-                    <p className="text-sm text-gray-500 dark:text-dark-400">Click to upload new photo</p>
+                    <h4 className="font-bold text-white text-xs">Profile Photo</h4>
+                    <p className="text-[10px] text-dark-400">Click to upload new square photo</p>
                 </div>
              </div>
 
-             <div className="space-y-4">
+             <div className="space-y-3">
                 <div>
-                   <label className="block text-[10px] font-black text-slate-500 dark:text-dark-200 mb-2 uppercase tracking-widest">Full Name</label>
+                   <label className="block text-[10px] font-bold text-dark-300 mb-1 uppercase tracking-wider">Full Name</label>
                    <input
                      type="text"
                      value={profile.fullName}
                      onChange={(e) => setProfile({...profile, fullName: e.target.value})}
-                     className="input w-full font-bold text-slate-800"
+                     className="input py-1.5 px-3 text-xs w-full bg-dark-800 border-white/10 text-white font-bold"
                      placeholder="Administrator"
                    />
                 </div>
-                <div>
-                   <label className="block text-[10px] font-black text-slate-500 dark:text-dark-200 mb-2 uppercase tracking-widest">Email (Display Only)</label>
-                   <input
-                     type="email"
-                     value={profile.email}
-                     onChange={(e) => setProfile({...profile, email: e.target.value})}
-                     className="input w-full"
-                     placeholder="admin@coreg1.com"
-                   />
-                </div>
-                <div>
-                   <label className="block text-[10px] font-black text-slate-500 dark:text-dark-200 mb-2 uppercase tracking-widest">Phone (Display Only)</label>
-                   <input
-                     type="tel"
-                     value={profile.phone}
-                     onChange={(e) => setProfile({...profile, phone: e.target.value})}
-                     className="input w-full"
-                     placeholder="+91 0000000000"
-                   />
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                     <label className="block text-[10px] font-bold text-dark-300 mb-1 uppercase tracking-wider">Email (Display Only)</label>
+                     <input
+                       type="email"
+                       value={profile.email}
+                       onChange={(e) => setProfile({...profile, email: e.target.value})}
+                       className="input py-1.5 px-3 text-xs w-full bg-dark-800 border-white/10 text-white"
+                       placeholder="admin@coreg1.com"
+                     />
+                  </div>
+                  <div>
+                     <label className="block text-[10px] font-bold text-dark-300 mb-1 uppercase tracking-wider">Phone (Display Only)</label>
+                     <input
+                       type="tel"
+                       value={profile.phone}
+                       onChange={(e) => setProfile({...profile, phone: e.target.value})}
+                       className="input py-1.5 px-3 text-xs w-full bg-dark-800 border-white/10 text-white font-mono"
+                       placeholder="+91 0000000000"
+                     />
+                  </div>
                 </div>
                 <div className="flex justify-end">
-                    <button onClick={handleProfileUpdate} disabled={saving} className="btn-primary">
-                        Update Profile
+                    <button 
+                      onClick={handleProfileUpdate} 
+                      disabled={saving} 
+                      className="btn-primary py-1.5 px-3 text-xs font-semibold"
+                    >
+                      Update Profile
                     </button>
                 </div>
              </div>
@@ -426,132 +466,112 @@ export default function Settings() {
         </motion.div>
 
         {/* Security / Password */}
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }} className="card">
-          <div className="flex items-center gap-4 mb-6">
-            <div className="p-3 rounded-2xl bg-gradient-to-br from-red-500 to-red-700 shadow-lg shadow-red-500/25">
-              <SettingsIcon size={24} className="text-white" />
-            </div>
-            <h3 className="text-xl font-black text-slate-800 dark:text-white tracking-tight">Security</h3>
+        <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }} className="card p-4">
+          <div className="flex items-center gap-2 mb-3 pb-1 border-b border-white/5">
+            <SettingsIcon size={16} className="text-primary-400" />
+            <h3 className="text-xs font-black text-white uppercase tracking-wider">Security</h3>
           </div>
 
-          <div className="space-y-4">
+          <div className="space-y-3">
              <div>
-               <label className="block text-[10px] font-black text-slate-500 dark:text-dark-200 mb-2 uppercase tracking-widest">Current Password</label>
+               <label className="block text-[10px] font-bold text-dark-300 mb-1 uppercase tracking-wider">Current Password</label>
                <input
                  type="password"
                  value={password.current}
                  onChange={(e) => setPassword({...password, current: e.target.value})}
-                 className="input w-full"
+                 className="input py-1.5 px-3 text-xs w-full bg-dark-800 border-white/10 text-white"
                  placeholder="••••••••"
                />
              </div>
              <div>
-               <label className="block text-[10px] font-black text-slate-500 dark:text-dark-200 mb-2 uppercase tracking-widest">New Password</label>
+               <label className="block text-[10px] font-bold text-dark-300 mb-1 uppercase tracking-wider">New Password</label>
                <input
                  type="password"
                  value={password.new}
                  onChange={(e) => setPassword({...password, new: e.target.value})}
-                 className="input w-full"
+                 className="input py-1.5 px-3 text-xs w-full bg-dark-800 border-white/10 text-white"
                  placeholder="••••••••"
                />
              </div>
              <div>
-               <label className="block text-[10px] font-black text-slate-500 dark:text-dark-200 mb-2 uppercase tracking-widest">Confirm Password</label>
+               <label className="block text-[10px] font-bold text-dark-300 mb-1 uppercase tracking-wider">Confirm Password</label>
                <input
                  type="password"
                  value={password.confirm}
                  onChange={(e) => setPassword({...password, confirm: e.target.value})}
-                 className="input w-full"
+                 className="input py-1.5 px-3 text-xs w-full bg-dark-800 border-white/10 text-white"
                  placeholder="••••••••"
                />
              </div>
              
-             <div className="pt-4 flex justify-end">
-                <button onClick={handleChangePassword} disabled={saving} className="btn-secondary text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 dark:border-red-500/50 dark:hover:border-red-500 dark:hover:bg-red-500/10">
-                    Change Password
+             <div className="pt-2 flex justify-end">
+                <button 
+                  onClick={handleChangePassword} 
+                  disabled={saving} 
+                  className="btn-secondary py-1.5 px-3 text-xs border-red-500/20 text-red-400 hover:bg-red-500/10 font-bold"
+                >
+                  Change Password
                 </button>
              </div>
           </div>
         </motion.div>
-
-
       </div>
 
       {/* License Section */}
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }} className="card">
-         <div className="flex items-center gap-3 mb-6">
-            <div className="p-3 rounded-lg bg-gradient-to-r from-amber-500 to-amber-600 shadow-lg shadow-amber-500/20">
-              <KeyIcon size={24} className="text-white" />
-            </div>
-            <div>
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white">License & Activation</h3>
-                <p className="text-sm text-gray-500 dark:text-dark-400">Manage your software license</p>
-            </div>
+      <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="card p-4">
+         <div className="flex items-center gap-2 mb-3 pb-1 border-b border-white/5">
+            <KeyIcon size={16} className="text-primary-400" />
+            <h3 className="text-xs font-black text-white uppercase tracking-wider">License &amp; Activation</h3>
             <div className="ml-auto">
-                <span className={`px-3 py-1 rounded-full text-xs font-medium ${licenseStatus?.licensed ? 'bg-green-100 text-green-700 dark:bg-green-500/10 dark:text-green-500' : 'bg-red-100 text-red-700 dark:bg-red-500/10 dark:text-red-500'}`}>
+                <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${licenseStatus?.licensed ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-red-500/10 text-red-400 border border-red-500/20'}`}>
                     {licenseStatus?.message || 'Checking...'}
                 </span>
             </div>
          </div>
 
-         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="space-y-4">
+         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-3">
                 <div>
-                   <label className="block text-[10px] font-black text-slate-500 dark:text-dark-200 mb-2 uppercase tracking-widest">Hardware ID</label>
+                   <label className="block text-[10px] font-bold text-dark-300 mb-1 uppercase tracking-wider">Hardware ID</label>
                    <div className="flex gap-2">
                        <input 
                          type="text" 
                          value={hardwareID} 
                          readOnly 
-                         className="input flex-1 bg-gray-100 text-gray-600 text-xs font-mono dark:bg-dark-900 dark:text-gray-300"
+                         className="input py-1.5 px-3 text-xs flex-1 bg-dark-900 border-white/10 text-slate-300 font-mono"
                        />
-                       <button onClick={handleCopyHWID} className="p-2 hover:bg-gray-100 dark:hover:bg-dark-700 rounded-lg transition-colors text-gray-500 dark:text-dark-300">
-                           <Copy size={20} />
+                       <button onClick={handleCopyHWID} className="p-1.5 hover:bg-white/10 rounded transition-colors text-dark-300">
+                           <Copy size={16} />
                        </button>
                    </div>
-                   <p className="text-xs text-gray-500 dark:text-dark-500 mt-1">Please send this ID to support to get your license key.</p>
+                   <p className="text-[9px] text-dark-500 mt-1">Please provide this unique ID to support to request activation key.</p>
                 </div>
             </div>
 
-            <div className="space-y-4">
+            <div className="space-y-3">
                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-dark-200 mb-2">Enter License Key</label>
+                  <label className="block text-[10px] font-bold text-dark-300 mb-1 uppercase tracking-wider">License Activation Key</label>
                   <input
                     type="text"
-                    value={licenseKey}
+                    value={licenseStatus?.licensed ? '••••-••••-••••-••••' : licenseKey}
                     onChange={(e) => setLicenseKey(e.target.value)}
-                    className="input w-full font-mono uppercase"
-                    placeholder="COREG1-XXXX-XXXX-XXXX-XXXX"
+                    disabled={licenseStatus?.licensed}
+                    className="input py-1.5 px-3 text-xs w-full bg-dark-800 border-white/10 text-white font-mono uppercase disabled:opacity-50"
+                    placeholder="COREG1-XXXX-XXXX-XXXX"
                   />
                </div>
                <div className="flex justify-end">
                    <button 
                      onClick={handleActivate} 
-                     disabled={activating || !licenseKey} 
-                     className="btn-primary flex items-center gap-2 bg-amber-600 hover:bg-amber-500 border-none"
+                     disabled={activating || !licenseKey || licenseStatus?.licensed} 
+                     className="btn-primary py-1.5 px-3.5 flex items-center gap-1.5 bg-amber-600 hover:bg-amber-500 border-none disabled:opacity-50 text-xs font-bold shadow-lg shadow-amber-900/25"
                    >
-                       {activating ? 'Activating...' : 'Activate License'}
-                       <CheckCircle size={18} />
+                       <span>{licenseStatus?.licensed ? 'Activated' : activating ? 'Activating...' : 'Activate License'}</span>
+                       <CheckCircle size={14} />
                    </button>
                </div>
             </div>
          </div>
-      </motion.div>
-
-      <div className="flex justify-end pt-6 border-t border-gray-200 dark:border-white/10">
-      {/* Footer Actions or Global Save if needed */}
-      </div>
-
-      {/* Save Settings Button */}
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }} className="flex justify-between items-center bg-gradient-to-r from-primary-500/10 to-purple-500/10 dark:from-primary-500/20 dark:to-purple-500/20 backdrop-blur-xl p-6 rounded-2xl border-2 border-primary-500/30 dark:border-primary-500/50 shadow-xl">
-        <div>
-            <h4 className="text-slate-900 dark:text-white font-black uppercase tracking-tight text-lg">App Configuration</h4>
-            <p className="text-sm font-semibold text-slate-600 dark:text-dark-300 mt-1">Save company details & app preferences</p>
-        </div>
-        <button onClick={handleSave} disabled={saving} className="btn-primary flex items-center gap-3 px-8 py-3 text-base">
-          <Save size={22} />
-          <span className="font-black uppercase tracking-wider">{saving ? 'Saving...' : 'Save Settings'}</span>
-        </button>
       </motion.div>
     </div>
   );

@@ -1,5 +1,5 @@
 const crypto = require('crypto');
-const ENCRYPTION_KEY = 'CoreG1-Pharmacy-2025-License-Key-Secret';
+const ENCRYPTION_KEY = 'CoreG1-Inventory-2025-License-Key-Secret';
 const hwid = '400062bfc26e9c0cb89e83bf91625c0e';
 
 const hash = crypto.createHash('sha256')

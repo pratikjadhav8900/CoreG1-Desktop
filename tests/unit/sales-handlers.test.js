@@ -64,7 +64,7 @@ describe('Sales Management Tests', () => {
     describe('Add Sale Items', () => {
         test('should add items to sale', () => {
             const customer = queryOne('SELECT id FROM customers WHERE code = ?', ['CUST001']);
-            const product = queryOne('SELECT id FROM products WHERE code = ?', ['MED001']);
+            const product = queryOne('SELECT id FROM products WHERE code = ?', ['PROD001']);
 
             const saleId = execute(`
         INSERT INTO sales (invoice_no, customer_id, sale_date, total_amount, net_amount)
@@ -127,7 +127,7 @@ describe('Sales Management Tests', () => {
 
     describe('Inventory Deduction on Sale', () => {
         test('should deduct inventory when sale is created', () => {
-            const product = queryOne('SELECT id FROM products WHERE code = ?', ['MED001']);
+            const product = queryOne('SELECT id FROM products WHERE code = ?', ['PROD001']);
             const inventory = queryOne('SELECT * FROM inventory WHERE product_id = ? AND batch_no = ?', [product.id, 'BATCH001']);
             const originalQty = inventory.quantity;
 
@@ -154,7 +154,7 @@ describe('Sales Management Tests', () => {
         });
 
         test('should use FIFO for inventory deduction', () => {
-            const product = queryOne('SELECT id FROM products WHERE code = ?', ['MED001']);
+            const product = queryOne('SELECT id FROM products WHERE code = ?', ['PROD001']);
 
             // Add another batch with later expiry
             execute(`

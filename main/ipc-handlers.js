@@ -7,6 +7,13 @@ const { exportSalesExcel, exportGSTR1Excel, exportGSTR3BExcel, exportHSNSummaryE
 
 const store = new Store();
 
+function getLocalDateString(d = new Date()) {
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+}
+
 function registerIpcHandlers(ipcMain, managers = {}) {
     const { backupManager, alertManager, licenseManager } = managers;
     // ============ Database Operations ============
@@ -30,8 +37,8 @@ function registerIpcHandlers(ipcMain, managers = {}) {
         const params = [];
 
         if (filters.search) {
-            sql += ' AND (name LIKE ? OR code LIKE ?)';
-            params.push(`%${filters.search}%`, `%${filters.search}%`);
+            sql += ' AND (name LIKE ? OR code LIKE ? OR manufacturer LIKE ? OR category LIKE ?)';
+            params.push(`%${filters.search}%`, `%${filters.search}%`, `%${filters.search}%`, `%${filters.search}%`);
         }
 
         if (filters.category) {
@@ -48,21 +55,27 @@ function registerIpcHandlers(ipcMain, managers = {}) {
     });
 
     ipcMain.handle('products:create', async (event, data) => {
+        if (!data.hsn_code || !data.hsn_code.trim()) {
+            throw new Error('HSN Code is required');
+        }
         const result = execute(`
-      INSERT INTO products (code, name, category, manufacturer, unit, mrp, purchase_rate, sale_rate, gst_rate, reorder_level, barcode)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `, [data.code, data.name, data.category, data.manufacturer, data.unit, data.mrp, data.purchase_rate, data.sale_rate, data.gst_rate, data.reorder_level, data.barcode || null]);
+      INSERT INTO products (code, name, category, manufacturer, unit, mrp, purchase_rate, sale_rate, gst_rate, reorder_level, barcode, hsn_code, uqc)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `, [data.code, data.name, data.category, data.manufacturer, data.unit, data.mrp, data.purchase_rate, data.sale_rate, data.gst_rate, data.reorder_level, data.barcode || null, data.hsn_code.trim(), data.uqc || 'NOS']);
 
         return { id: result.lastInsertRowid, ...data };
     });
 
     ipcMain.handle('products:update', async (event, id, data) => {
+        if (!data.hsn_code || !data.hsn_code.trim()) {
+            throw new Error('HSN Code is required');
+        }
         execute(`
       UPDATE products 
       SET code = ?, name = ?, category = ?, manufacturer = ?, unit = ?, 
-          mrp = ?, purchase_rate = ?, sale_rate = ?, gst_rate = ?, reorder_level = ?, barcode = ?
+          mrp = ?, purchase_rate = ?, sale_rate = ?, gst_rate = ?, reorder_level = ?, barcode = ?, hsn_code = ?, uqc = ?
       WHERE id = ?
-    `, [data.code, data.name, data.category, data.manufacturer, data.unit, data.mrp, data.purchase_rate, data.sale_rate, data.gst_rate, data.reorder_level, data.barcode || null, id]);
+    `, [data.code, data.name, data.category, data.manufacturer, data.unit, data.mrp, data.purchase_rate, data.sale_rate, data.gst_rate, data.reorder_level, data.barcode || null, data.hsn_code.trim(), data.uqc || 'NOS', id]);
 
         return { id, ...data };
     });
@@ -75,9 +88,9 @@ function registerIpcHandlers(ipcMain, managers = {}) {
     ipcMain.handle('products:search', async (event, searchQuery) => {
         return query(`
       SELECT * FROM products 
-      WHERE name LIKE ? OR code LIKE ? 
+      WHERE name LIKE ? OR code LIKE ? OR manufacturer LIKE ? OR category LIKE ?
       LIMIT 20
-    `, [`%${searchQuery}%`, `%${searchQuery}%`]);
+    `, [`%${searchQuery}%`, `%${searchQuery}%`, `%${searchQuery}%`, `%${searchQuery}%`]);
     });
 
     ipcMain.handle('products:getNextCode', async () => {
@@ -127,8 +140,8 @@ function registerIpcHandlers(ipcMain, managers = {}) {
         const params = [];
 
         if (filters.search) {
-            sql += ' AND (p.name LIKE ? OR p.code LIKE ?)';
-            params.push(`%${filters.search}%`, `%${filters.search}%`);
+            sql += ' AND (p.name LIKE ? OR p.code LIKE ? OR p.manufacturer LIKE ? OR p.category LIKE ?)';
+            params.push(`%${filters.search}%`, `%${filters.search}%`, `%${filters.search}%`, `%${filters.search}%`);
         }
 
         if (filters.category) {
@@ -182,11 +195,66 @@ function registerIpcHandlers(ipcMain, managers = {}) {
     });
 
     ipcMain.handle('sales:getById', async (event, id) => {
-        const sale = queryOne('SELECT * FROM sales WHERE id = ?', [id]);
+        const sale = queryOne(`
+            SELECT s.*, c.name as customer_name, c.phone as customer_phone, c.address as customer_address, c.gst_no as customer_gst, c.food_license_no as customer_food_license_no
+            FROM sales s
+            LEFT JOIN customers c ON s.customer_id = c.id
+            WHERE s.id = ?
+        `, [id]);
         if (sale) {
-            sale.items = query('SELECT * FROM sale_items WHERE sale_id = ?', [id]);
+            sale.items = query(`
+                SELECT si.*, p.name as product_name, p.code as product_code, p.unit as base_unit
+                FROM sale_items si
+                LEFT JOIN products p ON si.product_id = p.id
+                WHERE si.sale_id = ?
+                ORDER BY si.id ASC
+            `, [id]);
         }
         return sale;
+    });
+
+    ipcMain.handle('sales:getCustomerHistory', async (event, customerId) => {
+        if (!customerId) return [];
+
+        // Fetch all sales for this customer (newest first)
+        const sales = query(`
+            SELECT s.id, s.sale_date, s.total_amount, s.tax_amount, s.net_amount, s.discount,
+                   s.payment_status, s.payment_mode
+            FROM sales s
+            WHERE s.customer_id = ?
+            ORDER BY s.sale_date DESC, s.id DESC
+            LIMIT 20
+        `, [customerId]);
+
+        if (!sales || sales.length === 0) return [];
+
+        // Fetch all sale_items for these sales in one query (avoids N+1)
+        const saleIds = sales.map(s => s.id);
+        const placeholders = saleIds.map(() => '?').join(',');
+        const items = query(`
+            SELECT si.sale_id, si.id, si.product_id, si.batch_no, si.quantity,
+                   si.rate, si.discount, si.tax_rate, si.amount,
+                   si.unit, si.conversion_factor,
+                   p.name as product_name, p.unit as base_unit,
+                   p.alternative_unit, p.conversion_factor as product_conversion_factor
+            FROM sale_items si
+            LEFT JOIN products p ON si.product_id = p.id
+            WHERE si.sale_id IN (${placeholders})
+            ORDER BY si.sale_id, si.id ASC
+        `, saleIds);
+
+        // Group items under their parent sale
+        const itemsBySale = {};
+        items.forEach(item => {
+            if (!itemsBySale[item.sale_id]) itemsBySale[item.sale_id] = [];
+            itemsBySale[item.sale_id].push(item);
+        });
+
+        // Attach items array to each sale — result is one object per invoice
+        return sales.map(sale => ({
+            ...sale,
+            items: itemsBySale[sale.id] || []
+        }));
     });
 
     ipcMain.handle('sales:create', async (event, data) => {
@@ -211,17 +279,20 @@ function registerIpcHandlers(ipcMain, managers = {}) {
 
             // Insert sale items and update inventory
             data.items.forEach(item => {
+                const conversionFactor = item.selected_unit === item.alternative_unit ? (item.conversion_factor || 1) : 1;
+                const baseQuantity = item.quantity * conversionFactor;
+
                 execute(`
-          INSERT INTO sale_items (sale_id, product_id, batch_no, quantity, rate, discount, tax_rate, amount)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-        `, [saleId, item.product_id, item.batch_no, item.quantity, item.rate, item.discount, item.tax_rate, item.amount]);
+          INSERT INTO sale_items (sale_id, product_id, batch_no, quantity, rate, discount, tax_rate, amount, unit, conversion_factor)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `, [saleId, item.product_id, item.batch_no, item.quantity, item.rate, item.discount, item.tax_rate, item.amount, item.selected_unit || item.base_unit || 'PCS', conversionFactor]);
 
                 // Update inventory — floor at 0 to prevent negatives
                 execute(`
           UPDATE inventory 
           SET quantity = MAX(0, quantity - ?) 
           WHERE product_id = ? AND batch_no = ?
-        `, [item.quantity, item.product_id, item.batch_no]);
+        `, [baseQuantity, item.product_id, item.batch_no]);
             });
 
             return { id: saleId, ...data };
@@ -280,7 +351,7 @@ function registerIpcHandlers(ipcMain, managers = {}) {
     });
 
     ipcMain.handle('sales:getDailyCredit', async () => {
-        const today = new Date().toISOString().split('T')[0];
+        const today = getLocalDateString();
         const result = queryOne(`
       SELECT COALESCE(SUM(net_amount), 0) as total
       FROM sales
@@ -375,7 +446,7 @@ function registerIpcHandlers(ipcMain, managers = {}) {
                 const purchaseResult = execute(`
             INSERT INTO purchases (supplier_id, purchase_date, invoice_no, total_amount, discount, tax_amount, net_amount)
             VALUES (?, ?, ?, ?, ?, ?, ?)
-          `, [data.supplier_id, data.purchase_date, data.invoice_no, data.total_amount, data.discount, data.tax_amount, data.net_amount]);
+          `, [data.supplier_id, data.purchase_date, data.invoice_no, data.total_amount, data.discount || 0, data.tax_amount || 0, data.net_amount]);
 
                 const purchaseId = purchaseResult.lastInsertRowid;
                 console.log('Purchase created with ID:', purchaseId);
@@ -387,7 +458,7 @@ function registerIpcHandlers(ipcMain, managers = {}) {
                     execute(`
               INSERT INTO purchase_items (purchase_id, product_id, batch_no, expiry_date, quantity, rate, margin_percent, sale_rate, discount, tax_rate, amount)
               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            `, [purchaseId, item.product_id, item.batch_no, item.expiry_date, item.quantity, item.rate, item.margin_percent || 0, item.sale_rate || 0, item.discount, item.tax_rate, item.amount]);
+            `, [purchaseId, item.product_id, item.batch_no, item.expiry_date || null, item.quantity, item.rate, item.margin_percent || 0, item.sale_rate || 0, item.discount || 0, item.tax_rate || 0, item.amount]);
 
                     // Update product table with latest rate and sale_rate
                     if (item.sale_rate) {
@@ -408,7 +479,7 @@ function registerIpcHandlers(ipcMain, managers = {}) {
                 UPDATE inventory 
                 SET quantity = quantity + ?, expiry_date = ?
                 WHERE product_id = ? AND batch_no = ?
-              `, [item.quantity, item.expiry_date, item.product_id, item.batch_no]);
+              `, [item.quantity, item.expiry_date || null, item.product_id, item.batch_no]);
 
                         // Verify the update
                         const updated = queryOne('SELECT quantity FROM inventory WHERE product_id = ? AND batch_no = ?', [item.product_id, item.batch_no]);
@@ -418,7 +489,7 @@ function registerIpcHandlers(ipcMain, managers = {}) {
                         execute(`
                 INSERT INTO inventory (product_id, batch_no, expiry_date, quantity)
                 VALUES (?, ?, ?, ?)
-              `, [item.product_id, item.batch_no, item.expiry_date, item.quantity]);
+              `, [item.product_id, item.batch_no, item.expiry_date || null, item.quantity]);
                     }
                 });
 
@@ -427,7 +498,8 @@ function registerIpcHandlers(ipcMain, managers = {}) {
             });
         } catch (error) {
             console.error('Purchase creation error:', error);
-            if (error.message.includes('UNIQUE constraint failed: purchases.invoice_no')) {
+            const msg = (error && error.message) ? error.message : String(error);
+            if (msg.includes('UNIQUE constraint failed: purchases.invoice_no')) {
                 throw new Error(`Invoice number "${data.invoice_no}" already exists.`);
             }
             throw error;
@@ -475,14 +547,14 @@ function registerIpcHandlers(ipcMain, managers = {}) {
                     total_amount = ?, discount = ?, tax_amount = ?, net_amount = ?
                 WHERE id = ?
             `, [data.supplier_id, data.purchase_date, data.invoice_no,
-            data.total_amount, data.discount, data.tax_amount, data.net_amount, id]);
+            data.total_amount, data.discount || 0, data.tax_amount || 0, data.net_amount, id]);
 
             // 4. Insert new items and update inventory
             data.items.forEach(item => {
                 execute(`
                     INSERT INTO purchase_items (purchase_id, product_id, batch_no, expiry_date, quantity, rate, margin_percent, sale_rate, discount, tax_rate, amount)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                `, [id, item.product_id, item.batch_no, item.expiry_date, item.quantity, item.rate, item.margin_percent || 0, item.sale_rate || 0, item.discount, item.tax_rate, item.amount]);
+                `, [id, item.product_id, item.batch_no, item.expiry_date || null, item.quantity, item.rate, item.margin_percent || 0, item.sale_rate || 0, item.discount || 0, item.tax_rate || 0, item.amount]);
 
                 // Update product table with latest rate and sale_rate
                 if (item.sale_rate) {
@@ -501,12 +573,12 @@ function registerIpcHandlers(ipcMain, managers = {}) {
                         UPDATE inventory 
                         SET quantity = quantity + ?, expiry_date = ?
                         WHERE product_id = ? AND batch_no = ?
-                    `, [item.quantity, item.expiry_date, item.product_id, item.batch_no]);
+                    `, [item.quantity, item.expiry_date || null, item.product_id, item.batch_no]);
                 } else {
                     execute(`
                         INSERT INTO inventory (product_id, batch_no, expiry_date, quantity)
                         VALUES (?, ?, ?, ?)
-                    `, [item.product_id, item.batch_no, item.expiry_date, item.quantity]);
+                    `, [item.product_id, item.batch_no, item.expiry_date || null, item.quantity]);
                 }
             });
 
@@ -539,6 +611,137 @@ function registerIpcHandlers(ipcMain, managers = {}) {
         });
     });
 
+    ipcMain.handle('purchases:downloadPDF', async (event, purchaseId) => {
+        try {
+            const purchase = queryOne(`
+                SELECT p.*, s.name as supplier_name, s.phone as supplier_phone, s.address as supplier_address, s.gst_no as supplier_gst
+                FROM purchases p LEFT JOIN suppliers s ON p.supplier_id = s.id
+                WHERE p.id = ?
+            `, [purchaseId]);
+            if (!purchase) throw new Error('Purchase order not found');
+
+            const items = query(`
+                SELECT pi.*, prod.name as product_name
+                FROM purchase_items pi
+                JOIN products prod ON pi.product_id = prod.id
+                WHERE pi.purchase_id = ?
+            `, [purchaseId]);
+
+            let supplier = { name: 'Generic Supplier', phone: '', address: '', gst_no: '' };
+            if (purchase.supplier_id) {
+                const s = queryOne('SELECT * FROM suppliers WHERE id = ?', [purchase.supplier_id]);
+                if (s) supplier = s;
+            }
+
+            const settings = store.store;
+
+            // Load HTML template
+            const templatePath = path.join(__dirname, 'invoice.html');
+            let html = fs.readFileSync(templatePath, 'utf8');
+
+            // Replace company placeholders
+            html = html.replace('{{COMPANY_NAME}}', settings.company_name || 'CoreG1 Store');
+            const companyContactParts = [
+                settings.company_address,
+                settings.company_phone ? `Phone: ${settings.company_phone}` : '',
+                settings.company_email ? `Email: ${settings.company_email}` : '',
+                settings.company_gst ? `GSTIN: ${settings.company_gst}` : ''
+            ].filter(Boolean);
+            const companyContactSpans = companyContactParts.length > 0
+                ? companyContactParts.map(p => `<span>${p}</span>`).join('')
+                : '<span>Address not set</span>';
+            html = html.replace('{{COMPANY_CONTACT_SPANS}}', companyContactSpans);
+
+            const licenseLine = settings.drug_license ? `<div class="license">License: ${settings.drug_license}</div>` : '';
+            html = html.replace('{{COMPANY_LICENSE_LINE}}', licenseLine);
+
+            // Change Title from INVOICE to PURCHASE ORDER
+            html = html.replace('<div class="title-badge">INVOICE</div>', '<div class="title-badge">PURCHASE ORDER</div>');
+            html = html.replace('<h3>Bill To</h3>', '<h3>Supplier Details</h3>');
+
+            html = html.replace('{{INVOICE_NO}}', purchase.invoice_no);
+            html = html.replace('{{DATE}}', new Date(purchase.purchase_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }));
+
+            html = html.replace('{{CUSTOMER_NAME}}', supplier.name);
+            const supplierPhoneLine = supplier.phone ? `<p><strong>Phone:</strong> ${supplier.phone}</p>` : '';
+            html = html.replace('{{CUSTOMER_PHONE_LINE}}', supplierPhoneLine);
+
+            const supplierAddressLine = supplier.address ? `<p><strong>Address:</strong> ${supplier.address}</p>` : '';
+            html = html.replace('{{CUSTOMER_ADDRESS_LINE}}', supplierAddressLine);
+
+            const supplierGstLine = supplier.gst_no ? `<p><strong>GSTIN:</strong> ${supplier.gst_no}</p>` : '';
+            html = html.replace('{{CUSTOMER_GST_LINE}}', supplierGstLine);
+
+            // CGST/SGST split (intra-state: 50/50 of tax_amount — consistent with all reports/billing UI)
+            const purCgst = (purchase.tax_amount || 0) / 2;
+            const purSgst = (purchase.tax_amount || 0) / 2;
+            const purCgstRow = purchase.tax_amount > 0 ? `<div class="totals-row gst-line"><span>CGST (50%)</span><span>+&#8377;${purCgst.toFixed(2)}</span></div>` : '';
+            const purSgstRow = purchase.tax_amount > 0 ? `<div class="totals-row gst-line"><span>SGST (50%)</span><span>+&#8377;${purSgst.toFixed(2)}</span></div>` : '';
+            html = html.replace('{{CGST_ROW}}', purCgstRow);
+            html = html.replace('{{SGST_ROW}}', purSgstRow);
+
+            // Generate rows
+            const rows = items.map(item => {
+                const expiryDate = item.expiry_date ? new Date(item.expiry_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' }) : '-';
+                return `
+                    <tr>
+                        <td><div class="item-name">${item.product_name}</div></td>
+                        <td><span class="batch-info">${item.batch_no || '-'}</span></td>
+                        <td><span class="expiry-date">${expiryDate}</span></td>
+                        <td class="text-right">${item.quantity}</td>
+                        <td class="text-right">₹${item.rate.toFixed(2)}</td>
+                        <td class="text-right">${item.discount || 0}%</td>
+                        <td class="text-right">${item.tax_rate || 0}%</td>
+                        <td class="text-right"><strong>₹${item.amount.toFixed(2)}</strong></td>
+                    </tr>
+                `;
+            }).join('');
+            html = html.replace('{{ITEMS_TABLE_ROWS}}', rows);
+
+            html = html.replace('{{SUBTOTAL}}', purchase.total_amount.toFixed(2));
+            html = html.replace('{{DISCOUNT}}', purchase.discount.toFixed(2));
+            html = html.replace('{{TAX}}', purchase.tax_amount.toFixed(2));
+            html = html.replace('{{NET_AMOUNT}}', purchase.net_amount.toFixed(2));
+
+            // Ask user where to save
+            const { dialog, BrowserWindow } = require('electron');
+            const defaultFilename = `PurchaseOrder-${purchase.invoice_no}-${supplier.name.replace(/[^a-z0-9]/gi, '_')}.pdf`;
+
+            const { canceled, filePath } = await dialog.showSaveDialog({
+                title: 'Save Purchase Order PDF',
+                defaultPath: defaultFilename,
+                filters: [{ name: 'PDF Files', extensions: ['pdf'] }]
+            });
+
+            if (canceled || !filePath) return { success: false, message: 'Cancelled' };
+
+            // Create hidden window to render HTML and export PDF
+            const pdfWindow = new BrowserWindow({
+                show: false,
+                webPreferences: { nodeIntegration: false, contextIsolation: true }
+            });
+
+            const base64Html = Buffer.from(html).toString('base64');
+            await pdfWindow.loadURL(`data:text/html;base64,${base64Html}`);
+            await new Promise(resolve => setTimeout(resolve, 600));
+
+            const pdfData = await pdfWindow.webContents.printToPDF({
+                printBackground: true,
+                pageSize: 'A4',
+                margins: { marginType: 'minimum' }
+            });
+
+            pdfWindow.destroy();
+            fs.writeFileSync(filePath, pdfData);
+
+            return { success: true, filePath };
+        } catch (error) {
+            console.error('Purchase PDF download failed:', error);
+            throw error;
+        }
+    });
+
+
     // ============ Suppliers ============
     ipcMain.handle('suppliers:getAll', async (event, filters = {}) => {
         let sql = 'SELECT * FROM suppliers WHERE 1=1';
@@ -558,10 +761,29 @@ function registerIpcHandlers(ipcMain, managers = {}) {
     });
 
     ipcMain.handle('suppliers:create', async (event, data) => {
-        // Auto-generate supplier code
-        const lastSupplier = queryOne('SELECT MAX(id) as maxId FROM suppliers');
-        const nextId = (lastSupplier?.maxId || 0) + 1;
-        const code = `SUPP${nextId.toString().padStart(4, '0')}`;
+        let nextId = 1;
+        const lastSupplier = queryOne("SELECT code FROM suppliers WHERE code LIKE 'SUPP%' ORDER BY id DESC LIMIT 1");
+        if (lastSupplier && lastSupplier.code) {
+            const match = lastSupplier.code.match(/\d+$/);
+            if (match) {
+                nextId = parseInt(match[0]) + 1;
+            }
+        } else {
+            const lastSuppById = queryOne('SELECT MAX(id) as maxId FROM suppliers');
+            nextId = (lastSuppById?.maxId || 0) + 1;
+        }
+
+        let code;
+        let exists = true;
+        while (exists) {
+            code = `SUPP${nextId.toString().padStart(4, '0')}`;
+            const check = queryOne('SELECT id FROM suppliers WHERE code = ?', [code]);
+            if (!check) {
+                exists = false;
+            } else {
+                nextId++;
+            }
+        }
 
         const result = execute(`
       INSERT INTO suppliers (code, name, phone, email, address, gst_no, opening_balance)
@@ -587,10 +809,29 @@ function registerIpcHandlers(ipcMain, managers = {}) {
     });
 
     ipcMain.handle('suppliers:createInline', async (event, data) => {
-        // Auto-generate supplier code
-        const lastSupplier = queryOne('SELECT MAX(id) as maxId FROM suppliers');
-        const nextId = (lastSupplier?.maxId || 0) + 1;
-        const code = `SUPP${nextId.toString().padStart(4, '0')}`;
+        let nextId = 1;
+        const lastSupplier = queryOne("SELECT code FROM suppliers WHERE code LIKE 'SUPP%' ORDER BY id DESC LIMIT 1");
+        if (lastSupplier && lastSupplier.code) {
+            const match = lastSupplier.code.match(/\d+$/);
+            if (match) {
+                nextId = parseInt(match[0]) + 1;
+            }
+        } else {
+            const lastSuppById = queryOne('SELECT MAX(id) as maxId FROM suppliers');
+            nextId = (lastSuppById?.maxId || 0) + 1;
+        }
+
+        let code;
+        let exists = true;
+        while (exists) {
+            code = `SUPP${nextId.toString().padStart(4, '0')}`;
+            const check = queryOne('SELECT id FROM suppliers WHERE code = ?', [code]);
+            if (!check) {
+                exists = false;
+            } else {
+                nextId++;
+            }
+        }
 
         const result = execute(`
       INSERT INTO suppliers (code, name, phone, address, gst_no)
@@ -606,8 +847,8 @@ function registerIpcHandlers(ipcMain, managers = {}) {
         const params = [];
 
         if (filters.search) {
-            sql += ' AND (name LIKE ? OR phone LIKE ?)';
-            params.push(`%${filters.search}%`, `%${filters.search}%`);
+            sql += ' AND (name LIKE ? OR phone LIKE ? OR gst_no LIKE ? OR food_license_no LIKE ?)';
+            params.push(`%${filters.search}%`, `%${filters.search}%`, `%${filters.search}%`, `%${filters.search}%`);
         }
 
         sql += ' ORDER BY name';
@@ -620,9 +861,9 @@ function registerIpcHandlers(ipcMain, managers = {}) {
 
     ipcMain.handle('customers:create', async (event, data) => {
         const result = execute(`
-      INSERT INTO customers (name, phone, email, address, city, gst_no, credit_limit, opening_balance)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    `, [data.name, data.phone, data.email, data.address, data.city, data.gst_no, data.credit_limit, data.opening_balance]);
+      INSERT INTO customers (name, phone, email, address, city, gst_no, food_license_no, credit_limit, opening_balance)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `, [data.name, data.phone, data.email, data.address, data.city, data.gst_no, data.food_license_no || null, data.credit_limit, data.opening_balance]);
 
         return { id: result.lastInsertRowid, ...data };
     });
@@ -630,9 +871,9 @@ function registerIpcHandlers(ipcMain, managers = {}) {
     ipcMain.handle('customers:update', async (event, id, data) => {
         execute(`
       UPDATE customers 
-      SET name = ?, phone = ?, email = ?, address = ?, city = ?, gst_no = ?, credit_limit = ?
+      SET name = ?, phone = ?, email = ?, address = ?, city = ?, gst_no = ?, food_license_no = ?, credit_limit = ?
       WHERE id = ?
-    `, [data.name, data.phone, data.email, data.address, data.city, data.gst_no, data.credit_limit, id]);
+    `, [data.name, data.phone, data.email, data.address, data.city, data.gst_no, data.food_license_no || null, data.credit_limit, id]);
 
         return { id, ...data };
     });
@@ -652,18 +893,150 @@ function registerIpcHandlers(ipcMain, managers = {}) {
     });
 
     ipcMain.handle('customers:createInline', async (event, data) => {
-        // Auto-generate customer code
-        const lastCustomer = queryOne('SELECT MAX(id) as maxId FROM customers');
-        const nextId = (lastCustomer?.maxId || 0) + 1;
-        const code = `CUST${nextId.toString().padStart(4, '0')}`;
+        // Collision-safe CUST code generation (mirrors suppliers:createInline)
+        let nextId = 1;
+        const lastCustomer = queryOne("SELECT code FROM customers WHERE code LIKE 'CUST%' ORDER BY id DESC LIMIT 1");
+        if (lastCustomer && lastCustomer.code) {
+            const match = lastCustomer.code.match(/\d+$/);
+            if (match) {
+                nextId = parseInt(match[0]) + 1;
+            }
+        } else {
+            const lastCustById = queryOne('SELECT MAX(id) as maxId FROM customers');
+            nextId = (lastCustById?.maxId || 0) + 1;
+        }
+
+        let code;
+        let exists = true;
+        while (exists) {
+            code = `CUST${nextId.toString().padStart(4, '0')}`;
+            const check = queryOne('SELECT id FROM customers WHERE code = ?', [code]);
+            if (!check) {
+                exists = false;
+            } else {
+                nextId++;
+            }
+        }
 
         const result = execute(`
-      INSERT INTO customers (code, name, phone, address, gst_no, credit_limit, opening_balance)
-      VALUES (?, ?, ?, ?, ?, 0, 0)
+      INSERT INTO customers (code, name, phone, address, gst_no, is_active)
+      VALUES (?, ?, ?, ?, ?, 1)
     `, [code, data.name, data.phone || null, data.address || null, data.gst_no || null]);
 
-        return { id: result.lastInsertRowid, code, ...data };
+        const newId = result.lastInsertRowid;
+        // Return the full customer row so frontend can directly use it
+        return queryOne('SELECT * FROM customers WHERE id = ?', [newId]);
     });
+
+    ipcMain.handle('customers:downloadLedgerPDF', async (event, customerId) => {
+        try {
+            const customer = queryOne('SELECT * FROM customers WHERE id = ?', [customerId]);
+            if (!customer) throw new Error('Customer not found');
+
+            const ledger = query(`
+                SELECT * FROM ledger 
+                WHERE customer_id = ? 
+                ORDER BY transaction_date DESC
+            `, [customerId]);
+
+            const settings = store.store;
+
+            // Shared CoreG1 document styles
+            const { COREDOC_STYLES } = require('./doc-styles');
+
+            const rows = ledger.map(row => `
+                <tr>
+                    <td>${row.transaction_date}</td>
+                    <td><span class="status-badge">${row.transaction_type}</span></td>
+                    <td>${row.reference_no || '-'}</td>
+                    <td class="text-right status-debit">&#8377;${(row.debit || 0).toFixed(2)}</td>
+                    <td class="text-right status-credit">&#8377;${(row.credit || 0).toFixed(2)}</td>
+                    <td class="text-right text-bold">&#8377;${(row.balance || 0).toFixed(2)}</td>
+                </tr>
+            `).join('');
+
+            const contactParts = [
+                settings.company_address,
+                settings.company_phone ? `Phone: ${settings.company_phone}` : '',
+                settings.company_email ? `Email: ${settings.company_email}` : '',
+                settings.company_gst ? `GSTIN: ${settings.company_gst}` : ''
+            ].filter(Boolean);
+            const contactRow = contactParts.length > 0
+                ? `<div class="doc-company-contact">${contactParts.map(p => `<span>${p}</span>`).join('')}</div>`
+                : '';
+            const companyBlock = `
+                <h1>${settings.company_name || 'CoreG1 Store'}</h1>
+                ${contactRow}
+            `;
+            const metaBlock = `
+                <p><strong>Customer:</strong> ${customer.name}</p>
+                ${customer.phone ? `<p><strong>Phone:</strong> ${customer.phone}</p>` : ''}
+                <p><strong>Current Balance:</strong> &#8377;${(customer.current_balance || 0).toFixed(2)}</p>
+            `;
+            const ledgerContent = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Type</th>
+                            <th>Ref No</th>
+                            <th class="text-right">Debit</th>
+                            <th class="text-right">Credit</th>
+                            <th class="text-right">Balance</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${rows.length > 0 ? rows : '<tr><td colspan="6" class="doc-no-data">No ledger transactions found.</td></tr>'}
+                    </tbody>
+                </table>
+            `;
+            const { buildDocumentHtml } = require('./doc-styles');
+            const html = buildDocumentHtml({
+                title: 'CUSTOMER LEDGER',
+                companyBlock,
+                metaBlock,
+                content: ledgerContent,
+                footerText: `Generated by CoreG1 Management System | Licensed to ${settings.company_name || 'CoreG1 Store'}`
+            });
+
+            // Ask user where to save
+            const { dialog, BrowserWindow } = require('electron');
+            const defaultFilename = `Ledger-${customer.name.replace(/[^a-z0-9]/gi, '_')}.pdf`;
+
+            const { canceled, filePath } = await dialog.showSaveDialog({
+                title: 'Save Customer Ledger PDF',
+                defaultPath: defaultFilename,
+                filters: [{ name: 'PDF Files', extensions: ['pdf'] }]
+            });
+
+            if (canceled || !filePath) return { success: false, message: 'Cancelled' };
+
+            // Create hidden window to render HTML and export PDF
+            const pdfWindow = new BrowserWindow({
+                show: false,
+                webPreferences: { nodeIntegration: false, contextIsolation: true }
+            });
+
+            const base64Html = Buffer.from(html).toString('base64');
+            await pdfWindow.loadURL(`data:text/html;base64,${base64Html}`);
+            await new Promise(resolve => setTimeout(resolve, 600));
+
+            const pdfData = await pdfWindow.webContents.printToPDF({
+                printBackground: true,
+                pageSize: 'A4',
+                margins: { marginType: 'minimum' }
+            });
+
+            pdfWindow.destroy();
+            fs.writeFileSync(filePath, pdfData);
+
+            return { success: true, filePath };
+        } catch (error) {
+            console.error('Customer ledger PDF download failed:', error);
+            throw error;
+        }
+    });
+
 
     // ============ Inventory ============
     ipcMain.handle('inventory:getAll', async (event, filters = {}) => {
@@ -1083,7 +1456,7 @@ function registerIpcHandlers(ipcMain, managers = {}) {
         // TABLE 4 - Eligible ITC (Input Tax Credit)
 
         // 4(A) - ITC Available (whether in full or part)
-        // 4(A)(5) - All other ITC (from purchases - most common for pharmacy)
+        // 4(A)(5) - All other ITC (from purchases - most common for retail/inventory)
         const table4A_others = query(`
             SELECT 
                 0 as igst,
@@ -1343,115 +1716,76 @@ function registerIpcHandlers(ipcMain, managers = {}) {
             const { BrowserWindow } = require('electron');
             const settings = store.store;
 
-            // Shared premium CSS for all reports
-            const reportStyles = `
-                <style>
-                    body { font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; padding: 30px; color: #1e293b; background: #fff; line-height: 1.5; min-height: 100vh; display: flex; flex-direction: column; }
-                    .report-content { flex: 1; }
-                    .report-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 30px; border-bottom: 2px solid #e2e8f0; padding-bottom: 20px; }
-                    .company-info h1 { margin: 0; font-size: 24px; color: #3b82f6; }
-                    .company-info p { margin: 5px 0 0 0; font-size: 14px; color: #64748b; }
-                    .report-title { text-align: right; }
-                    .report-title h2 { margin: 0; font-size: 20px; color: #1e293b; text-transform: uppercase; letter-spacing: 1px; }
-                    .report-title p { margin: 5px 0 0 0; font-size: 12px; color: #64748b; }
-                    
-                    .summary-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 30px; }
-                    .summary-card { background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); color: white; padding: 15px; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
-                    .summary-card.alt { background: linear-gradient(135deg, #1e293b 0%, #334155 100%); }
-                    .summary-card.success { background: linear-gradient(135deg, #10b981 0%, #059669 100%); }
-                    .summary-card .label { display: block; font-size: 11px; text-transform: uppercase; opacity: 0.9; margin-bottom: 5px; font-weight: 600; }
-                    .summary-card .value { display: block; font-size: 18px; font-weight: 700; }
-                    
-                    .section-title { font-size: 16px; font-weight: 700; color: #1e293b; margin: 25px 0 15px 0; padding-left: 10px; border-left: 4px solid #3b82f6; }
-                    
-                    table { width: 100%; border-collapse: collapse; margin-bottom: 20px; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
-                    th { background-color: #1e293b; color: white; padding: 12px 10px; text-align: left; font-size: 11px; font-weight: 600; text-transform: uppercase; }
-                    td { padding: 10px; border-bottom: 1px solid #f1f5f9; font-size: 11px; color: #334155; }
-                    tr:last-child td { border-bottom: none; }
-                    tr:nth-child(even) { background-color: #f8fafc; }
-                    
-                    .status-badge { padding: 4px 8px; border-radius: 12px; font-size: 10px; font-weight: 700; text-transform: uppercase; }
-                    .status-paid { background: #dcfce7; color: #166534; }
-                    .status-pending { background: #fef3c7; color: #92400e; }
-                    
-                    .footer { margin-top: 20px; padding-top: 15px; border-top: 1px solid #e2e8f0; text-align: center; font-size: 10px; color: #94a3b8; }
-                    
-                    @media print {
-                        body { padding: 0; }
-                        .summary-card { box-shadow: none; border: 1px solid #e2e8f0; color: #000 !important; background: #f8fafc !important; }
-                        .summary-card .label { color: #64748b !important; }
-                        .summary-card .value { color: #000 !important; }
-                        th { background-color: #1e293b !important; color: #fff !important; -webkit-print-color-adjust: exact; }
-                    }
-                </style>
-            `;
+            // CoreG1 shared document design system
+            const { buildDocumentHtml } = require('./doc-styles');
 
-            const getBaseHtml = (title, content, periodText = '') => `
-                <html>
-                <head>${reportStyles}</head>
-                <body>
-                    <div class="report-header">
-                        <div class="company-info">
-                            <h1>${settings.company_name || 'CoreG1 Pharmacy'}</h1>
-                            <p>${settings.company_address || ''}</p>
-                            <p>GSTIN: ${settings.company_gst || 'N/A'}</p>
-                        </div>
-                        <div class="report-title">
-                            <h2>${title}</h2>
-                            <p>${periodText || `Generated: ${new Date().toLocaleString()}`}</p>
-                        </div>
-                    </div>
-                    <div class="report-content">${content}</div>
-                    <div class="footer">
-                        Generated by CoreG1 Management System | Licensed to ${settings.company_name || 'CoreG1 Pharmacy'}
-                    </div>
-                </body>
-                </html>
-            `;
+            const getBaseHtml = (title, content, periodText = '') => {
+                // Build contact sub-row (address | phone | email | GST)
+                const contactParts = [
+                    settings.company_address,
+                    settings.company_phone,
+                    settings.company_email,
+                    settings.company_gst ? `GSTIN: ${settings.company_gst}` : ''
+                ].filter(Boolean);
+                const contactRow = contactParts.length > 0
+                    ? `<div class="doc-company-contact">${contactParts.map(p => `<span>${p}</span>`).join('')}</div>`
+                    : '';
+                const companyBlock = `
+                    <h1>${settings.company_name || 'CoreG1'}</h1>
+                    ${contactRow}
+                `;
+                const generatedAt = `Generated: ${new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}`;
+                const metaBlock = periodText
+                    ? `<strong>Period:</strong> ${periodText}<br>${generatedAt}`
+                    : generatedAt;
+                return buildDocumentHtml({
+                    title,
+                    companyBlock,
+                    metaBlock,
+                    content: `<div class="doc-content">${content}</div>`,
+                    footerText: `CoreG1 Management System | ${settings.company_name || 'CoreG1'}`
+                });
+            };
 
             // Generate HTML based on report type
             let reportTitle = reportType.charAt(0).toUpperCase() + reportType.slice(1) + ' Report';
             let contentHtml = '';
 
             if (reportType === 'sales') {
-                const { sales, summary } = data;
+                const sales = (data && data.sales) ? data.sales : (Array.isArray(data) ? data : []);
+                const summary = (data && data.summary) ? data.summary : { totalInvoices: sales.length, totalRevenue: 0 };
+                const period = (data && data.period) ? data.period : { startDate: '', endDate: '' };
+                const totalRev = summary.totalRevenue !== undefined ? summary.totalRevenue : sales.reduce((s, x) => s + (x.net_amount || 0), 0);
                 reportTitle = 'Sales Report';
                 contentHtml = `
-                    <div class="summary-container">
-                        <div class="summary-card">
-                            <span class="label">Total Invoices</span>
-                            <span class="value">${summary.totalInvoices}</span>
+                    <div class="doc-summary-grid">
+                        <div class="doc-summary-card">
+                            <span class="card-label">Total Invoices</span>
+                            <span class="card-value">${summary.totalInvoices !== undefined ? summary.totalInvoices : sales.length}</span>
                         </div>
-                        <div class="summary-card">
-                            <span class="label">Total Sales</span>
-                            <span class="value">₹${summary.totalSales.toFixed(2)}</span>
-                        </div>
-                        <div class="summary-card">
-                            <span class="label">Total Tax</span>
-                            <span class="value">₹${summary.totalTax.toFixed(2)}</span>
-                        </div>
-                        <div class="summary-card alt">
-                            <span class="label">Avg Invoice</span>
-                            <span class="value">₹${summary.averageInvoiceValue.toFixed(2)}</span>
+                        <div class="doc-summary-card">
+                            <span class="card-label">Total Revenue</span>
+                            <span class="card-value">&#8377;${totalRev.toFixed(2)}</span>
                         </div>
                     </div>
-
-                    <div class="section-title">Detailed Sales Record</div>
+                    <div class="doc-section-title">Invoice Details</div>
                     <table>
                         <thead>
                             <tr>
-                                <th>Invoice</th>
+                                <th>Invoice No</th>
                                 <th>Date</th>
                                 <th>Customer</th>
-                                <th>Payment</th>
+                                <th>Mode</th>
                                 <th>Status</th>
-                                <th>Total</th>
+                                <th>Subtotal</th>
                                 <th>Tax</th>
                                 <th>Net Amount</th>
                             </tr>
                         </thead>
                         <tbody>
-                            ${sales.map(sale => `
+                            ${sales.length === 0 ? `
+                                <tr><td colspan="8" class="doc-no-data">No sales records found for the selected period.</td></tr>
+                            ` : sales.map(sale => `
                                 <tr>
                                     <td><strong>INV-${sale.id}</strong></td>
                                     <td>${sale.sale_date}</td>
@@ -1466,25 +1800,27 @@ function registerIpcHandlers(ipcMain, managers = {}) {
                         </tbody>
                     </table>
                 `;
-                const htmlContent = getBaseHtml(reportTitle, contentHtml, `${data.period.startDate} to ${data.period.endDate}`);
+                const htmlContent = getBaseHtml(reportTitle, contentHtml, `${period.startDate || ''} to ${period.endDate || ''}`);
                 await generatePDF(htmlContent, `sales_report_${Date.now()}.pdf`, true);
                 return { success: true };
 
             } else if (reportType === 'purchases') {
-                const { purchases, period } = data;
+                const purchases = (data && data.purchases) ? data.purchases : (Array.isArray(data) ? data : []);
+                const period = (data && data.period) ? data.period : { startDate: '', endDate: '' };
                 reportTitle = 'Purchase Report';
+                const totalPur = purchases.reduce((acc, curr) => acc + (curr.net_amount || 0), 0);
                 contentHtml = `
-                    <div class="summary-container">
-                        <div class="summary-card">
-                            <span class="label">Total Records</span>
-                            <span class="value">${purchases.length}</span>
+                    <div class="doc-summary-grid">
+                        <div class="doc-summary-card">
+                            <span class="card-label">Total Records</span>
+                            <span class="card-value">${purchases.length}</span>
                         </div>
-                        <div class="summary-card">
-                            <span class="label">Total Purchase</span>
-                            <span class="value">₹${purchases.reduce((acc, curr) => acc + curr.net_amount, 0).toFixed(2)}</span>
+                        <div class="doc-summary-card">
+                            <span class="card-label">Total Purchase</span>
+                            <span class="card-value">&#8377;${totalPur.toFixed(2)}</span>
                         </div>
                     </div>
-                    <div class="section-title">Purchase Details</div>
+                    <div class="doc-section-title">Purchase Details</div>
                     <table>
                         <thead>
                             <tr>
@@ -1496,34 +1832,37 @@ function registerIpcHandlers(ipcMain, managers = {}) {
                             </tr>
                         </thead>
                         <tbody>
-                            ${purchases.map(item => `
+                            ${purchases.length === 0 ? `
+                                <tr><td colspan="5" class="doc-no-data">No purchase records found for the selected period.</td></tr>
+                            ` : purchases.map(item => `
                                 <tr>
                                     <td><strong>${item.invoice_no}</strong></td>
                                     <td>${item.purchase_date}</td>
                                     <td>${item.supplier_name || 'Generic'}</td>
-                                    <td>${item.item_count}</td>
-                                    <td><strong>₹${item.net_amount.toFixed(2)}</strong></td>
+                                    <td>${item.item_count || 0}</td>
+                                    <td><strong>₹${(item.net_amount || 0).toFixed(2)}</strong></td>
                                 </tr>
                             `).join('')}
                         </tbody>
                     </table>
                 `;
-                const purchaseHtml = getBaseHtml(reportTitle, contentHtml, `${period.startDate} to ${period.endDate}`);
+                const purchaseHtml = getBaseHtml(reportTitle, contentHtml, `${period.startDate || ''} to ${period.endDate || ''}`);
                 await generatePDF(purchaseHtml, `purchase_report_${Date.now()}.pdf`, true);
                 return { success: true };
 
             } else if (reportType === 'inventory') {
-                const inventory = Array.isArray(data) ? data : (data.inventory || []);
+                const inventory = Array.isArray(data) ? data : ((data && data.inventory) || []);
                 reportTitle = 'Inventory Status Report';
+                const estValue = inventory.reduce((acc, curr) => acc + ((curr.quantity || 0) * (curr.mrp || 0)), 0);
                 contentHtml = `
-                    <div class="summary-container">
-                        <div class="summary-card">
-                            <span class="label">Total Items</span>
-                            <span class="value">${inventory.length}</span>
+                    <div class="doc-summary-grid">
+                        <div class="doc-summary-card">
+                            <span class="card-label">Total Items</span>
+                            <span class="card-value">${inventory.length}</span>
                         </div>
-                        <div class="summary-card alt">
-                            <span class="label">Estimated Value</span>
-                            <span class="value">₹${inventory.reduce((acc, curr) => acc + (curr.quantity * curr.mrp), 0).toFixed(2)}</span>
+                        <div class="doc-summary-card">
+                            <span class="card-label">Estimated Value</span>
+                            <span class="card-value">&#8377;${estValue.toFixed(2)}</span>
                         </div>
                     </div>
                     <table>
@@ -1538,14 +1877,16 @@ function registerIpcHandlers(ipcMain, managers = {}) {
                             </tr>
                         </thead>
                         <tbody>
-                            ${inventory.map(item => `
+                            ${inventory.length === 0 ? `
+                                <tr><td colspan="6" class="doc-no-data">No inventory items available.</td></tr>
+                            ` : inventory.map(item => `
                                 <tr>
                                     <td>${item.product_code}</td>
                                     <td><strong>${item.product_name}</strong></td>
                                     <td>${item.batch_no}</td>
-                                    <td>${item.expiry_date}</td>
-                                    <td>${item.quantity}</td>
-                                    <td>₹${item.mrp.toFixed(2)}</td>
+                                    <td>${item.expiry_date || 'N/A'}</td>
+                                    <td>${item.quantity || 0}</td>
+                                    <td>₹${(item.mrp || 0).toFixed(2)}</td>
                                 </tr>
                             `).join('')}
                         </tbody>
@@ -1556,10 +1897,11 @@ function registerIpcHandlers(ipcMain, managers = {}) {
                 return { success: true };
 
             } else if (reportType === 'gst') {
-                const { summary, period } = data;
+                const summary = (data && data.summary) ? data.summary : (Array.isArray(data) ? data : []);
+                const period = (data && data.period) ? data.period : { startDate: '', endDate: '' };
                 reportTitle = 'GST Summary Report';
                 contentHtml = `
-                    <div class="section-title">Tax Summary by Rates</div>
+                    <div class="doc-section-title">Tax Summary by Rates</div>
                     <table>
                         <thead>
                             <tr>
@@ -1570,47 +1912,54 @@ function registerIpcHandlers(ipcMain, managers = {}) {
                             </tr>
                         </thead>
                         <tbody>
-                            ${summary.map(item => `
+                            ${summary.length === 0 ? `
+                                <tr><td colspan="4" class="doc-no-data">No tax data available for the selected period.</td></tr>
+                            ` : summary.map(item => `
                                 <tr>
                                     <td>${item.tax_rate}%</td>
-                                    <td>₹${item.taxable_amount.toFixed(2)}</td>
-                                    <td>₹${item.tax_total.toFixed(2)}</td>
-                                    <td>${item.invoice_count}</td>
+                                    <td>₹${(item.taxable_amount || 0).toFixed(2)}</td>
+                                    <td>₹${(item.tax_total || 0).toFixed(2)}</td>
+                                    <td>${item.invoice_count || 0}</td>
                                 </tr>
                             `).join('')}
                         </tbody>
                     </table>
                 `;
-                const gstHtml = getBaseHtml(reportTitle, contentHtml, `${period.startDate} to ${period.endDate}`);
+                const gstHtml = getBaseHtml(reportTitle, contentHtml, `${period.startDate || ''} to ${period.endDate || ''}`);
                 await generatePDF(gstHtml, `gst_summary_${Date.now()}.pdf`, false);
                 return { success: true };
 
             } else if (reportType === 'gstr1') {
-                const { table4, table5, table7, table12, summary, period } = data;
+                const table4 = (data && data.table4) ? data.table4 : { table4A: [] };
+                const table5 = (data && data.table5) ? data.table5 : [];
+                const table7 = (data && data.table7) ? data.table7 : [];
+                const table12 = (data && data.table12) ? data.table12 : { table12A: [], table12B: [] };
+                const period = (data && data.period) ? data.period : { startDate: '', endDate: '' };
+                const grandTotal = (data && data.summary && data.summary.grandTotal) ? data.summary.grandTotal : { taxableValue: 0, cgst: 0, sgst: 0, totalTax: 0 };
                 reportTitle = 'GSTR-1 Statement';
 
                 contentHtml = `
-                    <div class="summary-container">
-                        <div class="summary-card">
-                            <span class="label">Taxable Value</span>
-                            <span class="value">₹${summary.grandTotal.taxableValue.toFixed(2)}</span>
+                    <div class="doc-summary-grid">
+                        <div class="doc-summary-card">
+                            <span class="card-label">Taxable Value</span>
+                            <span class="card-value">&#8377;${(grandTotal.taxableValue || 0).toFixed(2)}</span>
                         </div>
-                        <div class="summary-card">
-                            <span class="label">Total CGST</span>
-                            <span class="value">₹${summary.grandTotal.cgst.toFixed(2)}</span>
+                        <div class="doc-summary-card">
+                            <span class="card-label">Total CGST</span>
+                            <span class="card-value">&#8377;${(grandTotal.cgst || 0).toFixed(2)}</span>
                         </div>
-                        <div class="summary-card">
-                            <span class="label">Total SGST</span>
-                            <span class="value">₹${summary.grandTotal.sgst.toFixed(2)}</span>
+                        <div class="doc-summary-card">
+                            <span class="card-label">Total SGST</span>
+                            <span class="card-value">&#8377;${(grandTotal.sgst || 0).toFixed(2)}</span>
                         </div>
-                        <div class="summary-card alt">
-                            <span class="label">Total Tax</span>
-                            <span class="value">₹${summary.grandTotal.totalTax.toFixed(2)}</span>
+                        <div class="doc-summary-card">
+                            <span class="card-label">Total Tax</span>
+                            <span class="card-value">&#8377;${(grandTotal.totalTax || 0).toFixed(2)}</span>
                         </div>
                     </div>
 
-                    ${table4.table4A.length > 0 ? `
-                        <div class="section-title">Table 4: B2B Supplies</div>
+                    ${(table4.table4A && table4.table4A.length > 0) ? `
+                        <div class="doc-section-title">Table 4: B2B Supplies</div>
                         <table>
                             <thead>
                                 <tr>
@@ -1629,10 +1978,10 @@ function registerIpcHandlers(ipcMain, managers = {}) {
                                         <td>${row.recipient_gstin}</td>
                                         <td>${row.invoice_no}</td>
                                         <td>${row.invoice_date}</td>
-                                        <td>₹${row.invoice_value.toFixed(2)}</td>
-                                        <td>₹${row.taxable_value.toFixed(2)}</td>
-                                        <td>₹${row.cgst.toFixed(2)}</td>
-                                        <td>₹${row.sgst.toFixed(2)}</td>
+                                        <td>₹${(row.invoice_value || 0).toFixed(2)}</td>
+                                        <td>₹${(row.taxable_value || 0).toFixed(2)}</td>
+                                        <td>₹${(row.cgst || 0).toFixed(2)}</td>
+                                        <td>₹${(row.sgst || 0).toFixed(2)}</td>
                                     </tr>
                                 `).join('')}
                             </tbody>
@@ -1640,7 +1989,7 @@ function registerIpcHandlers(ipcMain, managers = {}) {
                     ` : ''}
 
                     ${table7.length > 0 ? `
-                        <div class="section-title">Table 7: B2C Others</div>
+                        <div class="doc-section-title">Table 7: B2C Others</div>
                         <table>
                             <thead>
                                 <tr>
@@ -1658,9 +2007,9 @@ function registerIpcHandlers(ipcMain, managers = {}) {
                                         <td>${row.place_of_supply}</td>
                                         <td>${row.tax_rate}%</td>
                                         <td>${row.invoice_count}</td>
-                                        <td>₹${row.taxable_value.toFixed(2)}</td>
-                                        <td>₹${row.cgst.toFixed(2)}</td>
-                                        <td>₹${row.sgst.toFixed(2)}</td>
+                                        <td>₹${(row.taxable_value || 0).toFixed(2)}</td>
+                                        <td>₹${(row.cgst || 0).toFixed(2)}</td>
+                                        <td>₹${(row.sgst || 0).toFixed(2)}</td>
                                     </tr>
                                 `).join('')}
                             </tbody>
@@ -1668,7 +2017,7 @@ function registerIpcHandlers(ipcMain, managers = {}) {
                     ` : ''}
 
                     ${table5 && table5.length > 0 ? `
-                        <div class="section-title">Table 5: B2C Large Supplies</div>
+                        <div class="doc-section-title">Table 5: B2C Large Supplies</div>
                         <table>
                             <thead>
                                 <tr>
@@ -1687,10 +2036,10 @@ function registerIpcHandlers(ipcMain, managers = {}) {
                                         <td>${row.invoice_no}</td>
                                         <td>${row.invoice_date}</td>
                                         <td>${row.place_of_supply}</td>
-                                        <td>₹${row.invoice_value.toFixed(2)}</td>
-                                        <td>₹${row.taxable_value.toFixed(2)}</td>
-                                        <td>₹${row.cgst.toFixed(2)}</td>
-                                        <td>₹${row.sgst.toFixed(2)}</td>
+                                        <td>₹${(row.invoice_value || 0).toFixed(2)}</td>
+                                        <td>₹${(row.taxable_value || 0).toFixed(2)}</td>
+                                        <td>₹${(row.cgst || 0).toFixed(2)}</td>
+                                        <td>₹${(row.sgst || 0).toFixed(2)}</td>
                                     </tr>
                                 `).join('')}
                             </tbody>
@@ -1698,7 +2047,7 @@ function registerIpcHandlers(ipcMain, managers = {}) {
                     ` : ''}
 
                     ${((table12?.table12A?.length || 0) + (table12?.table12B?.length || 0)) > 0 ? `
-                        <div class="section-title">Table 12: HSN Summary</div>
+                        <div class="doc-section-title">Table 12: HSN Summary</div>
                         <table>
                             <thead>
                                 <tr>
@@ -1718,34 +2067,37 @@ function registerIpcHandlers(ipcMain, managers = {}) {
                                         <td>${row.description || '-'}</td>
                                         <td>${row.total_quantity}</td>
                                         <td>₹${(row.total_value || 0).toFixed(2)}</td>
-                                        <td>₹${row.taxable_value.toFixed(2)}</td>
-                                        <td>₹${row.cgst.toFixed(2)}</td>
-                                        <td>₹${row.sgst.toFixed(2)}</td>
+                                        <td>₹${(row.taxable_value || 0).toFixed(2)}</td>
+                                        <td>₹${(row.cgst || 0).toFixed(2)}</td>
+                                        <td>₹${(row.sgst || 0).toFixed(2)}</td>
                                     </tr>
                                 `).join('')}
                             </tbody>
                         </table>
                     ` : ''}
                 `;
-                const gstr1Html = getBaseHtml(reportTitle, contentHtml, `${period.startDate} to ${period.endDate}`);
+                const gstr1Html = getBaseHtml(reportTitle, contentHtml, `${period.startDate || ''} to ${period.endDate || ''}`);
                 await generatePDF(gstr1Html, `GSTR1_${Date.now()}.pdf`, true);
                 return { success: true };
 
             } else if (reportType === 'gstr3b') {
-                const { section3_1, table4, netTaxLiability, period } = data;
+                const section3_1 = (data && data.section3_1) ? data.section3_1 : { table3_1a: { taxable_value: 0, cgst: 0, sgst: 0 }, table3_1d: { taxable_value: 0, cgst: 0, sgst: 0 } };
+                const table4 = (data && data.table4) ? data.table4 : { table4A: { others: { cgst: 0, sgst: 0 } }, table4C: { cgst: 0, sgst: 0 } };
+                const netTaxLiability = (data && data.netTaxLiability) ? data.netTaxLiability : { total: 0 };
+                const period = (data && data.period) ? data.period : { startDate: '', endDate: '' };
                 reportTitle = 'GSTR-3B Monthly Return';
                 contentHtml = `
-                    <div class="summary-container">
-                        <div class="summary-card">
-                            <span class="label">Tax Payable</span>
-                            <span class="value">₹${netTaxLiability.total.toFixed(2)}</span>
+                    <div class="doc-summary-grid">
+                        <div class="doc-summary-card">
+                            <span class="card-label">Tax Payable</span>
+                            <span class="card-value">&#8377;${(netTaxLiability.total || 0).toFixed(2)}</span>
                         </div>
-                        <div class="summary-card">
-                            <span class="label">Net ITC</span>
-                            <span class="value">₹${(table4.table4C.cgst + table4.table4C.sgst).toFixed(2)}</span>
+                        <div class="doc-summary-card">
+                            <span class="card-label">Net ITC</span>
+                            <span class="card-value">&#8377;${((table4.table4C?.cgst || 0) + (table4.table4C?.sgst || 0)).toFixed(2)}</span>
                         </div>
                     </div>
-                    <div class="section-title">3.1 Outward & Inward Reverse Charge Supplies</div>
+                    <div class="doc-section-title">3.1 Outward &amp; Inward Reverse Charge Supplies</div>
                     <table>
                         <thead>
                             <tr>
@@ -1758,19 +2110,19 @@ function registerIpcHandlers(ipcMain, managers = {}) {
                         <tbody>
                             <tr>
                                 <td>Outward taxable supplies</td>
-                                <td>₹${section3_1.table3_1a.taxable_value.toFixed(2)}</td>
-                                <td>₹${section3_1.table3_1a.cgst.toFixed(2)}</td>
-                                <td>₹${section3_1.table3_1a.sgst.toFixed(2)}</td>
+                                <td>₹${(section3_1.table3_1a?.taxable_value || 0).toFixed(2)}</td>
+                                <td>₹${(section3_1.table3_1a?.cgst || 0).toFixed(2)}</td>
+                                <td>₹${(section3_1.table3_1a?.sgst || 0).toFixed(2)}</td>
                             </tr>
                             <tr>
                                 <td>Inward supplies (Reverse Charge)</td>
-                                <td>₹${section3_1.table3_1d.taxable_value.toFixed(2)}</td>
-                                <td>₹${section3_1.table3_1d.cgst.toFixed(2)}</td>
-                                <td>₹${section3_1.table3_1d.sgst.toFixed(2)}</td>
+                                <td>₹${(section3_1.table3_1d?.taxable_value || 0).toFixed(2)}</td>
+                                <td>₹${(section3_1.table3_1d?.cgst || 0).toFixed(2)}</td>
+                                <td>₹${(section3_1.table3_1d?.sgst || 0).toFixed(2)}</td>
                             </tr>
                         </tbody>
                     </table>
-                    <div class="section-title">4. Eligible ITC</div>
+                    <div class="doc-section-title">4. Eligible ITC</div>
                     <table>
                         <thead>
                             <tr>
@@ -1782,27 +2134,29 @@ function registerIpcHandlers(ipcMain, managers = {}) {
                         <tbody>
                             <tr>
                                 <td>(A) ITC Available (All other)</td>
-                                <td>₹${table4.table4A.others.cgst.toFixed(2)}</td>
-                                <td>₹${table4.table4A.others.sgst.toFixed(2)}</td>
+                                <td>₹${(table4.table4A?.others?.cgst || 0).toFixed(2)}</td>
+                                <td>₹${(table4.table4A?.others?.sgst || 0).toFixed(2)}</td>
                             </tr>
                             <tr>
                                 <td>(B) Net ITC Available</td>
-                                <td><strong>₹${table4.table4C.cgst.toFixed(2)}</strong></td>
-                                <td><strong>₹${table4.table4C.sgst.toFixed(2)}</strong></td>
+                                <td><strong>₹${(table4.table4C?.cgst || 0).toFixed(2)}</strong></td>
+                                <td><strong>₹${(table4.table4C?.sgst || 0).toFixed(2)}</strong></td>
                             </tr>
                         </tbody>
                     </table>
                 `;
-                const gstr3bHtml = getBaseHtml(reportTitle, contentHtml, `${period.startDate} to ${period.endDate}`);
+                const gstr3bHtml = getBaseHtml(reportTitle, contentHtml, `${period.startDate || ''} to ${period.endDate || ''}`);
                 await generatePDF(gstr3bHtml, `GSTR3B_${Date.now()}.pdf`, false);
                 return { success: true };
 
             } else if (reportType === 'hsnSummary') {
-                const { b2bSummary, b2cSummary, period } = data;
+                const b2bSummary = (data && data.b2bSummary) ? data.b2bSummary : [];
+                const b2cSummary = (data && data.b2cSummary) ? data.b2cSummary : [];
+                const period = (data && data.period) ? data.period : { startDate: '', endDate: '' };
                 reportTitle = 'HSN Summary';
                 contentHtml = `
                     ${(b2bSummary?.length || 0) > 0 ? `
-                        <div class="section-title">B2B HSN Summary</div>
+                        <div class="doc-section-title">B2B HSN Summary</div>
                         <table>
                             <thead>
                                 <tr>
@@ -1819,12 +2173,12 @@ function registerIpcHandlers(ipcMain, managers = {}) {
                                 ${b2bSummary.map(row => `
                                     <tr>
                                         <td>${row.hsn_code}</td>
-                                        <td>${row.description}</td>
+                                        <td>${row.description || '-'}</td>
                                         <td>${row.total_quantity}</td>
-                                        <td>₹${row.taxable_value.toFixed(2)}</td>
+                                        <td>₹${(row.taxable_value || 0).toFixed(2)}</td>
                                         <td>${row.tax_rate}%</td>
-                                        <td>₹${row.cgst.toFixed(2)}</td>
-                                        <td>₹${row.sgst.toFixed(2)}</td>
+                                        <td>₹${(row.cgst || 0).toFixed(2)}</td>
+                                        <td>₹${(row.sgst || 0).toFixed(2)}</td>
                                     </tr>
                                 `).join('')}
                             </tbody>
@@ -1833,7 +2187,7 @@ function registerIpcHandlers(ipcMain, managers = {}) {
                     }
 
                     ${(b2cSummary?.length || 0) > 0 ? `
-                        <div class="section-title">B2C HSN Summary</div>
+                        <div class="doc-section-title">B2C HSN Summary</div>
                         <table>
                             <thead>
                                 <tr>
@@ -1852,40 +2206,44 @@ function registerIpcHandlers(ipcMain, managers = {}) {
                                 ${b2cSummary.map(row => `
                                     <tr>
                                         <td>${row.hsn_code}</td>
-                                        <td>${row.description}</td>
-                                        <td>${row.uqc}</td>
+                                        <td>${row.description || '-'}</td>
+                                        <td>${row.uqc || 'NOS'}</td>
                                         <td>${row.total_quantity}</td>
-                                        <td>₹${row.taxable_value.toFixed(2)}</td>
+                                        <td>₹${(row.taxable_value || 0).toFixed(2)}</td>
                                         <td>${row.tax_rate}%</td>
-                                        <td>₹${row.cgst.toFixed(2)}</td>
-                                        <td>₹${row.sgst.toFixed(2)}</td>
-                                        <td>₹${(row.cgst + row.sgst).toFixed(2)}</td>
+                                        <td>₹${(row.cgst || 0).toFixed(2)}</td>
+                                        <td>₹${(row.sgst || 0).toFixed(2)}</td>
+                                        <td>₹${((row.cgst || 0) + (row.sgst || 0)).toFixed(2)}</td>
                                     </tr>
                                 `).join('')}
                             </tbody>
                         </table>
                     ` : ''
                     }
+                    ${((b2bSummary?.length || 0) === 0 && (b2cSummary?.length || 0) === 0) ? `
+                        <div class="doc-no-data">No HSN summary data available for the selected period.</div>
+                    ` : ''}
                 `;
-                const hsnHtml = getBaseHtml(reportTitle, contentHtml, `${period.startDate} to ${period.endDate}`);
+                const hsnHtml = getBaseHtml(reportTitle, contentHtml, `${period.startDate || ''} to ${period.endDate || ''}`);
                 await generatePDF(hsnHtml, `HSN_Summary_${Date.now()}.pdf`, true);
                 return { success: true };
 
             } else if (reportType === 'detailedTax') {
-                const { details, period } = data;
+                const details = (data && data.details) ? data.details : (Array.isArray(data) ? data : []);
+                const period = (data && data.period) ? data.period : { startDate: '', endDate: '' };
                 reportTitle = 'Detailed Tax Report';
                 contentHtml = `
-                    <div class="summary-container">
-                        <div class="summary-card">
-                            <span class="label">Total Taxable</span>
-                            <span class="value">₹${details.reduce((acc, curr) => acc + curr.taxable_value, 0).toFixed(2)}</span>
+                    <div class="doc-summary-grid">
+                        <div class="doc-summary-card">
+                            <span class="card-label">Total Taxable</span>
+                            <span class="card-value">&#8377;${details.reduce((acc, curr) => acc + (curr.taxable_value || 0), 0).toFixed(2)}</span>
                         </div>
-                        <div class="summary-card">
-                            <span class="label">Total Tax</span>
-                            <span class="value">₹${details.reduce((acc, curr) => acc + curr.total_tax, 0).toFixed(2)}</span>
+                        <div class="doc-summary-card">
+                            <span class="card-label">Total Tax</span>
+                            <span class="card-value">&#8377;${details.reduce((acc, curr) => acc + (curr.total_tax || 0), 0).toFixed(2)}</span>
                         </div>
                     </div>
-                    <div class="section-title">Tax Details by Invoice</div>
+                    <div class="doc-section-title">Tax Details by Invoice</div>
                     <table>
                         <thead>
                             <tr>
@@ -1898,46 +2256,53 @@ function registerIpcHandlers(ipcMain, managers = {}) {
                             </tr>
                         </thead>
                         <tbody>
-                            ${details.map(item => `
+                            ${details.length === 0 ? `
+                                <tr><td colspan="6" class="doc-no-data">No tax transactions found for the selected period.</td></tr>
+                            ` : details.map(item => `
                                 <tr>
                                     <td>${item.invoice_no}</td>
                                     <td>${item.sale_date}</td>
                                     <td>${item.customer_name || 'Walk-in'}</td>
                                     <td>${item.tax_rate}%</td>
-                                    <td>₹${item.taxable_value.toFixed(2)}</td>
-                                    <td>₹${item.total_tax.toFixed(2)}</td>
+                                    <td>₹${(item.taxable_value || 0).toFixed(2)}</td>
+                                    <td>₹${(item.total_tax || 0).toFixed(2)}</td>
                                 </tr>
                             `).join('')}
                         </tbody>
                     </table>
                 `;
-                const taxHtml = getBaseHtml(reportTitle, contentHtml, `${period.startDate} to ${period.endDate}`);
+                const taxHtml = getBaseHtml(reportTitle, contentHtml, `${period.startDate || ''} to ${period.endDate || ''}`);
                 await generatePDF(taxHtml, `detailedTax_report_${Date.now()}.pdf`, true);
                 return { success: true };
 
             } else if (reportType === 'profitLoss') {
                 reportTitle = 'Profit & Loss Statement';
+                const totalSales = (data && data.total_sales) || 0;
+                const totalPurchases = (data && data.total_purchases) || 0;
+                const totalCogs = (data && data.total_cogs) || 0;
+                const grossProfit = (data && data.grossProfit !== undefined) ? data.grossProfit : (totalSales - totalCogs);
+                const period = (data && data.period) ? data.period : { startDate: '', endDate: '' };
                 contentHtml = `
-                    <div class="summary-container">
-                        <div class="summary-card">
-                            <span class="label">Total Sales</span>
-                            <span class="value">₹${data.total_sales.toFixed(2)}</span>
+                    <div class="doc-summary-grid">
+                        <div class="doc-summary-card">
+                            <span class="card-label">Total Sales</span>
+                            <span class="card-value">&#8377;${totalSales.toFixed(2)}</span>
                         </div>
-                        <div class="summary-card alt">
-                            <span class="label">Total Purchases</span>
-                            <span class="value">₹${data.total_purchases.toFixed(2)}</span>
+                        <div class="doc-summary-card">
+                            <span class="card-label">Total Purchases</span>
+                            <span class="card-value">&#8377;${totalPurchases.toFixed(2)}</span>
                         </div>
-                        <div class="summary-card">
-                            <span class="label">Cost of Goods Sold</span>
-                            <span class="value">₹${(data.total_cogs || 0).toFixed(2)}</span>
+                        <div class="doc-summary-card">
+                            <span class="card-label">Cost of Goods Sold</span>
+                            <span class="card-value">&#8377;${totalCogs.toFixed(2)}</span>
                         </div>
-                        <div class="summary-card success">
-                            <span class="label">Gross Profit</span>
-                            <span class="value">₹${data.grossProfit.toFixed(2)}</span>
+                        <div class="doc-summary-card">
+                            <span class="card-label">Gross Profit</span>
+                            <span class="card-value">&#8377;${grossProfit.toFixed(2)}</span>
                         </div>
                     </div>
                 `;
-                const plHtml = getBaseHtml(reportTitle, contentHtml, `${data.period.startDate} to ${data.period.endDate}`);
+                const plHtml = getBaseHtml(reportTitle, contentHtml, `${period.startDate || ''} to ${period.endDate || ''}`);
                 await generatePDF(plHtml, `profitLoss_report_${Date.now()}.pdf`, false);
                 return { success: true };
             }
@@ -1971,28 +2336,30 @@ function registerIpcHandlers(ipcMain, managers = {}) {
 
     ipcMain.handle('reports:exportExcel', async (event, reportType, data) => {
         try {
+            let csv = '';
+            let headers = [];
+
             if (reportType === 'sales') {
                 // Use ExcelJS for proper Excel export
                 return await exportSalesExcel(data, dialog);
             } else if (reportType === 'purchases') {
                 // CSV fallback for other report types
-                let csv = '';
-                let headers = ['Invoice No', 'Date', 'Supplier', 'Net Amount'];
+                headers = ['Invoice No', 'Date', 'Supplier', 'Net Amount'];
                 csv = headers.join(',') + '\n';
-                data.forEach(item => {
-                    csv += `"${item.invoice_no}", ${item.purchase_date}, "${item.supplier_name || 'Generic'}", ${item.net_amount} \n`;
+                (data || []).forEach(item => {
+                    csv += `"${item.invoice_no}",${item.purchase_date},"${item.supplier_name || 'Generic'}",${item.net_amount}\n`;
                 });
             } else if (reportType === 'inventory') {
                 headers = ['Code', 'Product', 'Batch', 'Expiry', 'Qty', 'MRP', 'Rate'];
                 csv = headers.join(',') + '\n';
-                data.forEach(item => {
-                    csv += `"${item.product_code}", "${item.product_name}", "${item.batch_no}", ${item.expiry_date},${item.quantity},${item.mrp},${item.sale_rate} \n`;
+                (data || []).forEach(item => {
+                    csv += `"${item.product_code}","${item.product_name}","${item.batch_no}",${item.expiry_date},${item.quantity},${item.mrp},${item.sale_rate}\n`;
                 });
             } else if (reportType === 'gst') {
                 headers = ['Tax Rate', 'Taxable Amount', 'Tax Total', 'Invoices'];
                 csv = headers.join(',') + '\n';
-                data.forEach(item => {
-                    csv += `${item.tax_rate},${item.taxable_amount},${item.tax_total},${item.invoice_count} \n`;
+                (data || []).forEach(item => {
+                    csv += `${item.tax_rate},${item.taxable_amount},${item.tax_total},${item.invoice_count}\n`;
                 });
             } else if (reportType === 'gstr1') {
                 return await exportGSTR1Excel(data, dialog);
@@ -2003,16 +2370,16 @@ function registerIpcHandlers(ipcMain, managers = {}) {
             } else if (reportType === 'detailedTax') {
                 headers = ['Invoice No', 'Date', 'Customer', 'GSTIN', 'Tax Rate', 'Taxable Value', 'CGST', 'SGST', 'Total Tax', 'Invoice Value'];
                 csv = headers.join(',') + '\n';
-                data.details.forEach(item => {
-                    csv += `${item.invoice_no},${item.sale_date}, "${item.customer_name || 'Walk-in'}", "${item.customer_gstin || ''}", ${item.tax_rate},${item.taxable_value},${item.cgst},${item.sgst},${item.total_tax},${item.invoice_value} \n`;
+                ((data && data.details) || []).forEach(item => {
+                    csv += `${item.invoice_no},${item.sale_date},"${item.customer_name || 'Walk-in'}","${item.customer_gstin || ''}",${item.tax_rate},${item.taxable_value},${item.cgst},${item.sgst},${item.total_tax},${item.invoice_value}\n`;
                 });
             } else if (reportType === 'profitLoss') {
                 headers = ['Metric', 'Value'];
                 csv = headers.join(',') + '\n';
-                csv += `Total Sales, ${data.total_sales} \n`;
-                csv += `Taxable Sales, ${data.total_taxable} \n`;
-                csv += `Total Purchases, ${data.total_purchases} \n`;
-                csv += `Gross Profit, ${data.grossProfit} \n`;
+                csv += `Total Sales,${data.total_sales}\n`;
+                csv += `Taxable Sales,${data.total_taxable}\n`;
+                csv += `Total Purchases,${data.total_purchases}\n`;
+                csv += `Gross Profit,${data.grossProfit}\n`;
             }
 
             const result = await dialog.showSaveDialog({
@@ -2035,7 +2402,7 @@ function registerIpcHandlers(ipcMain, managers = {}) {
 
     // ============ Dashboard ============
     ipcMain.handle('dashboard:getStats', async () => {
-        const today = new Date().toISOString().split('T')[0];
+        const today = getLocalDateString();
         const currentMonth = today.substring(0, 7);
         const currentYear = today.substring(0, 4);
 
@@ -2140,8 +2507,9 @@ function registerIpcHandlers(ipcMain, managers = {}) {
     });
 
     ipcMain.handle('dashboard:getBrandSales', async () => {
-        const currentMonth = new Date().toISOString().substring(0, 7);
-        const currentYear = new Date().toISOString().substring(0, 4);
+        const today = getLocalDateString();
+        const currentMonth = today.substring(0, 7);
+        const currentYear = today.substring(0, 4);
 
         // Brand = supplier (party) linked through purchase_items → purchases → suppliers
         // Products bought from a supplier are that supplier's brand.
@@ -2212,8 +2580,10 @@ function registerIpcHandlers(ipcMain, managers = {}) {
     });
 
     ipcMain.handle('reports:brandSales', async (event, filters = {}) => {
-        const startDate = filters.startDate || new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().split('T')[0];
-        const endDate = filters.endDate || new Date().toISOString().split('T')[0];
+        const today = getLocalDateString();
+        const firstOfMonth = getLocalDateString(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+        const startDate = filters.startDate || firstOfMonth;
+        const endDate = filters.endDate || today;
         return query(`
             SELECT 
                 COALESCE(s.name, 'Unknown Brand') as brand,
@@ -2323,7 +2693,7 @@ function registerIpcHandlers(ipcMain, managers = {}) {
             if (!sale) throw new Error('Sale not found');
 
             const items = query(`
-                SELECT si.*, p.name as product_name 
+                SELECT si.*, p.name as product_name, p.unit as base_unit 
                 FROM sale_items si
                 JOIN products p ON si.product_id = p.id
                 WHERE si.sale_id = ?
@@ -2342,45 +2712,59 @@ function registerIpcHandlers(ipcMain, managers = {}) {
             let html = fs.readFileSync(templatePath, 'utf8');
 
             // Replace company placeholders
-            html = html.replace('{{COMPANY_NAME}}', settings.company_name || 'Medical Store');
-            html = html.replace('{{COMPANY_ADDRESS}}', settings.company_address || 'Address not set');
-            html = html.replace('{{COMPANY_PHONE}}', settings.company_phone || 'Phone not set');
+            html = html.replace('{{COMPANY_NAME}}', settings.company_name || 'CoreG1 Store');
+            const companyContactParts = [
+                settings.company_address,
+                settings.company_phone ? `Phone: ${settings.company_phone}` : '',
+                settings.company_email ? `Email: ${settings.company_email}` : '',
+                settings.company_gst ? `GSTIN: ${settings.company_gst}` : ''
+            ].filter(Boolean);
+            const companyContactSpans = companyContactParts.length > 0
+                ? companyContactParts.map(p => `<span>${p}</span>`).join('')
+                : '<span>Address not set</span>';
+            html = html.replace('{{COMPANY_CONTACT_SPANS}}', companyContactSpans);
 
-            const emailLine = settings.company_email ? `< p > <strong>✉️ Email:</strong> ${settings.company_email}</p > ` : '';
-            html = html.replace('{{COMPANY_EMAIL_LINE}}', emailLine);
-
-            const gstLine = settings.company_gst ? `< p > <strong>🏢 GSTIN:</strong> ${settings.company_gst}</p > ` : '';
-            html = html.replace('{{COMPANY_GST_LINE}}', gstLine);
-
-            const licenseLine = settings.drug_license ? `< div class="license" > Drug License: ${settings.drug_license}</div > ` : '';
+            const licenseLine = settings.drug_license ? `<div class="license">Drug License: ${settings.drug_license}</div>` : '';
             html = html.replace('{{COMPANY_LICENSE_LINE}}', licenseLine);
 
             const invoicePrefix = settings.invoice_prefix || 'INV';
-            html = html.replace('{{INVOICE_NO}}', `${invoicePrefix} -${sale.id.toString().padStart(6, '0')} `);
+            html = html.replace('{{INVOICE_NO}}', `${invoicePrefix}-${sale.id.toString().padStart(6, '0')}`);
             html = html.replace('{{DATE}}', new Date(sale.sale_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }));
 
             html = html.replace('{{CUSTOMER_NAME}}', customer.name);
-            const customerPhoneLine = customer.phone ? `< p > <strong>📞 Phone:</strong> ${customer.phone}</p > ` : '';
+            const customerPhoneLine = customer.phone ? `<p><strong>Phone:</strong> ${customer.phone}</p>` : '';
             html = html.replace('{{CUSTOMER_PHONE_LINE}}', customerPhoneLine);
 
-            const customerAddressLine = customer.address ? `< p > <strong>📍 Address:</strong> ${customer.address}</p > ` : '';
+            const customerAddressLine = customer.address ? `<p><strong>Address:</strong> ${customer.address}</p>` : '';
             html = html.replace('{{CUSTOMER_ADDRESS_LINE}}', customerAddressLine);
+
+            const customerGstLine = customer.gst_no ? `<p><strong>GSTIN:</strong> ${customer.gst_no}</p>` : '';
+            html = html.replace('{{CUSTOMER_GST_LINE}}', customerGstLine);
+
+            // CGST/SGST split (intra-state: 50/50 of tax_amount — consistent with all reports/billing UI)
+            const genCgst = (sale.tax_amount || 0) / 2;
+            const genSgst = (sale.tax_amount || 0) / 2;
+            const genCgstRow = sale.tax_amount > 0 ? `<div class="totals-row gst-line"><span>CGST (50%)</span><span>+&#8377;${genCgst.toFixed(2)}</span></div>` : '';
+            const genSgstRow = sale.tax_amount > 0 ? `<div class="totals-row gst-line"><span>SGST (50%)</span><span>+&#8377;${genSgst.toFixed(2)}</span></div>` : '';
+            html = html.replace('{{CGST_ROW}}', genCgstRow);
+            html = html.replace('{{SGST_ROW}}', genSgstRow);
 
             // Generate rows with expiry date
             const rows = items.map(item => {
-                const expiryDate = item.expiry_date ? new Date(item.expiry_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'yy' }) : '-';
+                const expiryDate = item.expiry_date ? new Date(item.expiry_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' }) : '-';
+                const itemUnit = item.unit || item.base_unit || 'PCS';
                 return `
-                    < tr >
-                    <td><div class="item-name">${item.product_name}</div></td>
-                    <td><span class="batch-info">${item.batch_no || '-'}</span></td>
-                    <td><span class="expiry-date">${expiryDate}</span></td>
-                    <td class="text-right">${item.quantity}</td>
-                    <td class="text-right">₹${item.rate.toFixed(2)}</td>
-                    <td class="text-right">${item.discount}%</td>
-                    <td class="text-right">${item.tax_rate}%</td>
-                    <td class="text-right"><strong>₹${item.amount.toFixed(2)}</strong></td>
-                </tr >
-                    `;
+                    <tr>
+                        <td><div class="item-name">${item.product_name}</div></td>
+                        <td><span class="batch-info">${item.batch_no || '-'}</span></td>
+                        <td><span class="expiry-date">${expiryDate}</span></td>
+                        <td class="text-right">${item.quantity} ${itemUnit}</td>
+                        <td class="text-right">₹${item.rate.toFixed(2)}</td>
+                        <td class="text-right">${item.discount}%</td>
+                        <td class="text-right">${item.tax_rate}%</td>
+                        <td class="text-right"><strong>₹${item.amount.toFixed(2)}</strong></td>
+                    </tr>
+                `;
             }).join('');
             html = html.replace('{{ITEMS_TABLE_ROWS}}', rows);
 
@@ -2401,7 +2785,7 @@ function registerIpcHandlers(ipcMain, managers = {}) {
 
             // Load content more reliably
             const base64Html = Buffer.from(html).toString('base64');
-            await printWindow.loadURL(`data: text / html; base64, ${base64Html} `);
+            await printWindow.loadURL(`data:text/html;base64,${base64Html}`);
 
             // Ensure content is painted
             await new Promise(resolve => setTimeout(resolve, 500));
@@ -2414,12 +2798,142 @@ function registerIpcHandlers(ipcMain, managers = {}) {
                 }, (success, errorType) => {
                     printWindow.destroy();
                     if (success) resolve({ success: true });
-                    else reject(new Error(`Print failed: ${errorType} `));
+                    else reject(new Error(`Print failed: ${errorType}`));
                 });
             });
 
         } catch (error) {
             console.error('Invoice generation failed:', error);
+            throw error;
+        }
+    });
+
+    ipcMain.handle('sales:downloadInvoicePDF', async (event, saleId) => {
+        try {
+            const sale = queryOne(`
+                SELECT s.*, c.name as customer_name, c.phone as customer_phone, c.address as customer_address, c.gst_no as customer_gst, c.food_license_no as customer_food_license_no
+                FROM sales s LEFT JOIN customers c ON s.customer_id = c.id
+                WHERE s.id = ?
+            `, [saleId]);
+            if (!sale) throw new Error('Sale not found');
+
+            const items = query(`
+                SELECT si.*, p.name as product_name, p.unit as base_unit
+                FROM sale_items si
+                JOIN products p ON si.product_id = p.id
+                WHERE si.sale_id = ?
+            `, [saleId]);
+
+            let customer = { name: 'Walk-in Customer', phone: '', address: '', gst_no: '', food_license_no: '' };
+            if (sale.customer_id) {
+                const c = queryOne('SELECT * FROM customers WHERE id = ?', [sale.customer_id]);
+                if (c) customer = c;
+            }
+
+            const settings = store.store;
+
+            // Load HTML template
+            const templatePath = path.join(__dirname, 'invoice.html');
+            let html = fs.readFileSync(templatePath, 'utf8');
+
+            // Replace company placeholders
+            html = html.replace('{{COMPANY_NAME}}', settings.company_name || 'CoreG1 Store');
+            const companyContactParts = [
+                settings.company_address,
+                settings.company_phone ? `Phone: ${settings.company_phone}` : '',
+                settings.company_email ? `Email: ${settings.company_email}` : '',
+                settings.company_gst ? `GSTIN: ${settings.company_gst}` : ''
+            ].filter(Boolean);
+            const companyContactSpans = companyContactParts.length > 0
+                ? companyContactParts.map(p => `<span>${p}</span>`).join('')
+                : '<span>Address not set</span>';
+            html = html.replace('{{COMPANY_CONTACT_SPANS}}', companyContactSpans);
+
+            const licenseLine = settings.drug_license ? `<div class="license">License: ${settings.drug_license}</div>` : '';
+            html = html.replace('{{COMPANY_LICENSE_LINE}}', licenseLine);
+
+            const invoicePrefix = settings.invoice_prefix || 'INV';
+            html = html.replace('{{INVOICE_NO}}', `${invoicePrefix}-${sale.id.toString().padStart(6, '0')}`);
+            html = html.replace('{{DATE}}', new Date(sale.sale_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }));
+
+            html = html.replace('{{CUSTOMER_NAME}}', customer.name);
+            const customerPhoneLine = customer.phone ? `<p><strong>Phone:</strong> ${customer.phone}</p>` : '';
+            html = html.replace('{{CUSTOMER_PHONE_LINE}}', customerPhoneLine);
+
+            const customerAddressLine = customer.address ? `<p><strong>Address:</strong> ${customer.address}</p>` : '';
+            html = html.replace('{{CUSTOMER_ADDRESS_LINE}}', customerAddressLine);
+
+            // Customer GSTIN (already fetched via JOIN in this handler)
+            const dlGstLine = customer.gst_no ? `<p><strong>GSTIN:</strong> ${customer.gst_no}</p>` : '';
+            html = html.replace('{{CUSTOMER_GST_LINE}}', dlGstLine);
+
+            // CGST/SGST split (intra-state: 50/50 of tax_amount — consistent with all reports/billing UI)
+            const dlCgst = (sale.tax_amount || 0) / 2;
+            const dlSgst = (sale.tax_amount || 0) / 2;
+            const dlCgstRow = sale.tax_amount > 0 ? `<div class="totals-row gst-line"><span>CGST (50%)</span><span>+&#8377;${dlCgst.toFixed(2)}</span></div>` : '';
+            const dlSgstRow = sale.tax_amount > 0 ? `<div class="totals-row gst-line"><span>SGST (50%)</span><span>+&#8377;${dlSgst.toFixed(2)}</span></div>` : '';
+            html = html.replace('{{CGST_ROW}}', dlCgstRow);
+            html = html.replace('{{SGST_ROW}}', dlSgstRow);
+
+            // Generate rows
+            const rows = items.map(item => {
+                const expiryDate = item.expiry_date ? new Date(item.expiry_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' }) : '-';
+                const itemUnit = item.unit || item.base_unit || 'PCS';
+                return `
+                    <tr>
+                        <td><div class="item-name">${item.product_name}</div></td>
+                        <td><span class="batch-info">${item.batch_no || '-'}</span></td>
+                        <td><span class="expiry-date">${expiryDate}</span></td>
+                        <td class="text-right">${item.quantity} ${itemUnit}</td>
+                        <td class="text-right">₹${item.rate.toFixed(2)}</td>
+                        <td class="text-right">${item.discount}%</td>
+                        <td class="text-right">${item.tax_rate}%</td>
+                        <td class="text-right"><strong>₹${item.amount.toFixed(2)}</strong></td>
+                    </tr>
+                `;
+            }).join('');
+            html = html.replace('{{ITEMS_TABLE_ROWS}}', rows);
+
+            html = html.replace('{{SUBTOTAL}}', sale.total_amount.toFixed(2));
+            html = html.replace('{{DISCOUNT}}', sale.discount.toFixed(2));
+            html = html.replace('{{TAX}}', sale.tax_amount.toFixed(2));
+            html = html.replace('{{NET_AMOUNT}}', sale.net_amount.toFixed(2));
+
+            // Ask user where to save
+            const { dialog, BrowserWindow } = require('electron');
+            const invoiceNo = `${invoicePrefix}-${sale.id.toString().padStart(6, '0')}`;
+            const defaultFilename = `Invoice-${invoiceNo}-${customer.name.replace(/[^a-z0-9]/gi, '_')}.pdf`;
+
+            const { canceled, filePath } = await dialog.showSaveDialog({
+                title: 'Save Invoice PDF',
+                defaultPath: defaultFilename,
+                filters: [{ name: 'PDF Files', extensions: ['pdf'] }]
+            });
+
+            if (canceled || !filePath) return { success: false, message: 'Cancelled' };
+
+            // Create hidden window to render HTML and export PDF
+            const pdfWindow = new BrowserWindow({
+                show: false,
+                webPreferences: { nodeIntegration: false, contextIsolation: true }
+            });
+
+            const base64Html = Buffer.from(html).toString('base64');
+            await pdfWindow.loadURL(`data:text/html;base64,${base64Html}`);
+            await new Promise(resolve => setTimeout(resolve, 600));
+
+            const pdfData = await pdfWindow.webContents.printToPDF({
+                printBackground: true,
+                pageSize: 'A4',
+                margins: { marginType: 'minimum' }
+            });
+
+            pdfWindow.destroy();
+            fs.writeFileSync(filePath, pdfData);
+
+            return { success: true, filePath };
+        } catch (error) {
+            console.error('PDF download failed:', error);
             throw error;
         }
     });

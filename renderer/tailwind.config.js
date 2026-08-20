@@ -8,20 +8,22 @@ export default {
     theme: {
         extend: {
             colors: {
+                // Professional blue accent — replaces neon purple
                 primary: {
-                    50: '#f5f3ff',
-                    100: '#ede9fe',
-                    200: '#ddd6fe',
-                    300: '#c4b5fd',
-                    400: '#a78bfa',
-                    500: '#8b5cf6',
-                    600: '#7c3aed',
-                    700: '#6d28d9',
-                    800: '#5b21b6',
-                    900: '#4c1d95',
+                    50:  '#eff6ff',
+                    100: '#dbeafe',
+                    200: '#bfdbfe',
+                    300: '#93c5fd',
+                    400: '#60a5fa',
+                    500: '#3b82f6',
+                    600: '#2563eb',
+                    700: '#1d4ed8',
+                    800: '#1e40af',
+                    900: '#1e3a8a',
                 },
+                // Dark slate surfaces — unchanged
                 dark: {
-                    50: '#f8fafc',
+                    50:  '#f8fafc',
                     100: '#f1f5f9',
                     200: '#e2e8f0',
                     300: '#cbd5e1',
@@ -31,29 +33,32 @@ export default {
                     700: '#334155',
                     800: '#1e293b',
                     900: '#0f172a',
+                    950: '#080f1c',
                 },
-                border: 'rgba(255, 255, 255, 0.1)',
             },
             fontFamily: {
-                sans: ['Inter', 'system-ui', 'sans-serif'],
+                sans: ['Segoe UI', 'system-ui', 'Arial', 'sans-serif'],
+            },
+            borderRadius: {
+                'erp': '6px',
             },
             animation: {
-                'fade-in': 'fadeIn 0.3s ease-in-out',
-                'slide-up': 'slideUp 0.3s ease-out',
-                'slide-down': 'slideDown 0.3s ease-out',
+                'fade-in': 'fadeIn 0.2s ease-in-out',
+                'slide-up': 'slideUp 0.2s ease-out',
+                'slide-down': 'slideDown 0.2s ease-out',
             },
             keyframes: {
                 fadeIn: {
-                    '0%': { opacity: '0' },
+                    '0%':   { opacity: '0' },
                     '100%': { opacity: '1' },
                 },
                 slideUp: {
-                    '0%': { transform: 'translateY(10px)', opacity: '0' },
-                    '100%': { transform: 'translateY(0)', opacity: '1' },
+                    '0%':   { transform: 'translateY(6px)', opacity: '0' },
+                    '100%': { transform: 'translateY(0)',   opacity: '1' },
                 },
                 slideDown: {
-                    '0%': { transform: 'translateY(-10px)', opacity: '0' },
-                    '100%': { transform: 'translateY(0)', opacity: '1' },
+                    '0%':   { transform: 'translateY(-6px)', opacity: '0' },
+                    '100%': { transform: 'translateY(0)',     opacity: '1' },
                 },
             },
         },
