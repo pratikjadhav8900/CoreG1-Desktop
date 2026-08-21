@@ -20,8 +20,6 @@ renderer/dist/
 coverage/
 npm-debug.log*
 yarn-debug.log*
-package-lock.json
-pnpm-lock.yaml
 test_error_log.txt
 test_final_output.txt
 test_output.txt
