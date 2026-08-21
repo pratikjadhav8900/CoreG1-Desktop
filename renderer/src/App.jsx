@@ -201,6 +201,7 @@ function App() {
           <Route path="sales" element={<SalesList />} />
           <Route path="sales/new" element={<SalesBilling />} />
           <Route path="sales/view/:id" element={<SalesBilling />} />
+          <Route path="sales/edit/:id" element={<SalesBilling />} />
           <Route path="credit-sales" element={<CreditSales />} />
           
           {/* Purchases */}

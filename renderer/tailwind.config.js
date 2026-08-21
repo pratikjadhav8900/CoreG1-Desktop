@@ -37,7 +37,8 @@ export default {
                 },
             },
             fontFamily: {
-                sans: ['Segoe UI', 'system-ui', 'Arial', 'sans-serif'],
+                sans: ['IBM Plex Sans', 'Segoe UI', 'system-ui', 'Arial', 'sans-serif'],
+                mono: ['IBM Plex Mono', 'Courier New', 'Courier', 'monospace'],
             },
             borderRadius: {
                 'erp': '6px',

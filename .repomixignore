@@ -1,0 +1,28 @@
+# Repomix ignore patterns
+.parcel-cache/
+**/CoreG1-Distribution/
+dist/
+dist-installer/
+release/
+coverage/
+node_modules/
+.npm-cache/
+
+# Repomix output files
+repomix-output.xml
+repomix-output.md
+
+# Large/Binary/User Guide files
+*.pdf
+*.db
+*.sqlite
+*.png
+*.jpg
+*.ico
+
+# Log files
+*.log
+test_error_log.txt
+test_final_output.txt
+test_output.txt
+test_update_log.txt

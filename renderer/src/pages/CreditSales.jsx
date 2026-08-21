@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { CreditCard, Search, DollarSign, Calendar, User, CheckCircle } from 'lucide-react';
 import PaymentEntryModal from '../components/PaymentEntryModal';
@@ -14,6 +14,14 @@ export default function CreditSales() {
   const [loading, setLoading] = useState(true);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [selectedSale, setSelectedSale] = useState(null);
+
+  const customerOptions = useMemo(() => {
+    return customers.map((customer) => (
+      <option key={customer.id} value={customer.id}>
+        {customer.name}
+      </option>
+    ));
+  }, [customers]);
 
   useEffect(() => {
     loadCreditSales();
@@ -123,11 +131,7 @@ export default function CreditSales() {
               className="input py-1.5 px-3 text-xs w-full bg-dark-800 border-white/10 text-white font-bold"
             >
               <option value="">All Customers</option>
-              {customers.map((customer) => (
-                <option key={customer.id} value={customer.id}>
-                  {customer.name}
-                </option>
-              ))}
+              {customerOptions}
             </select>
           </div>
           <div>

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Save, X, Plus, Trash2, Search, User, ShoppingBag, Printer } from 'lucide-react';
@@ -22,6 +22,14 @@ export default function PurchaseForm() {
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [productBatches, setProductBatches] = useState([]);
   const [showBatchSelector, setShowBatchSelector] = useState(false);
+
+  const supplierOptions = useMemo(() => {
+    return suppliers.map((supplier) => (
+      <option key={supplier.id} value={supplier.id}>
+        {supplier.name} {supplier.phone ? `(${supplier.phone})` : ''}
+      </option>
+    ));
+  }, [suppliers]);
 
   useEffect(() => {
     loadProducts();
@@ -381,11 +389,7 @@ export default function PurchaseForm() {
               required
             >
               <option value="">Select a supplier...</option>
-              {suppliers.map((supplier) => (
-                <option key={supplier.id} value={supplier.id}>
-                  {supplier.name} {supplier.phone ? `(${supplier.phone})` : ''}
-                </option>
-              ))}
+              {supplierOptions}
             </select>
             <button
               type="button"

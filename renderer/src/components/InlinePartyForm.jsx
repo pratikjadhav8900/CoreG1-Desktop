@@ -141,7 +141,7 @@ export default function InlinePartyForm({ isOpen, onClose, type = 'customer', on
               <input
                 type="text"
                 value={formData.gst_no}
-                onChange={(e) => setFormData({ ...formData, gst_no: e.target.value.toUpperCase() })}
+                onChange={(e) => setFormData({ ...formData, gst_no: e.target.value })}
                 className="input py-1.5 px-3 text-xs w-full bg-dark-900 border-white/10 text-white font-mono uppercase focus:border-primary-500"
                 placeholder="e.g., 27AAAAA0000A1Z5"
                 maxLength={15}

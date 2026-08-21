@@ -123,6 +123,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     // App info
     app: {
         getVersion: () => ipcRenderer.invoke('app:getVersion'),
+        isPackaged: () => ipcRenderer.invoke('app:isPackaged'),
         quit: () => ipcRenderer.invoke('app:quit'),
     },
 
@@ -177,5 +178,21 @@ contextBridge.exposeInMainWorld('electronAPI', {
         changePassword: (current, newPass) => ipcRenderer.invoke('users:changePassword', current, newPass),
         uploadAvatar: (path) => ipcRenderer.invoke('users:uploadAvatar', path),
         isSetupRequired: () => ipcRenderer.invoke('users:isSetupRequired'),
+    },
+
+    // Software Updates
+    updates: {
+        check: () => ipcRenderer.invoke('update:check'),
+        download: (downloadUrl) => ipcRenderer.invoke('update:download', downloadUrl),
+        cancel: () => ipcRenderer.invoke('update:cancel'),
+        install: (path) => ipcRenderer.invoke('update:install', path),
+        getStatus: () => ipcRenderer.invoke('update:getStatus'),
+        onDownloadProgress: (callback) => {
+            const subscription = (event, percent) => callback(percent);
+            ipcRenderer.on('update:download-progress', subscription);
+            return () => {
+                ipcRenderer.removeListener('update:download-progress', subscription);
+            };
+        }
     }
 });

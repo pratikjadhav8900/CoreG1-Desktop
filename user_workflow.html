@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>CoreG1 Pharmacy Management System - User Workflow Guide</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+    
+    :root {
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --secondary: #0f172a;
+      --text: #475569;
+      --text-dark: #0f172a;
+      --text-light: #94a3b8;
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --border: #e2e8f0;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --info: #06b6d4;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      color: var(--text);
+      line-height: 1.6;
+      background-color: var(--bg);
+    }
+
+    /* Print Page Setup */
+    .page {
+      background-color: var(--card-bg);
+      width: 210mm;
+      height: 297mm;
+      padding: 20mm;
+      margin: 10px auto;
+      box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+      position: relative;
+      page-break-after: always;
+      display: flex;
+      flex-direction: column;
+    }
+
+    @media print {
+      body {
+        background-color: transparent;
+      }
+      .page {
+        margin: 0;
+        box-shadow: none;
+        page-break-after: always;
+        width: 210mm;
+        height: 297mm;
+        padding: 20mm;
+      }
+    }
+
+    /* Cover Header block */
+    .header-banner {
+      background: linear-gradient(135deg, #4f46e5, #06b6d4);
+      color: white;
+      padding: 24px;
+      border-radius: 12px;
+      margin-bottom: 24px;
+    }
+
+    .header-banner h1 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 28px;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .header-banner p {
+      font-size: 14px;
+      opacity: 0.9;
+    }
+
+    /* Normal page headers/footers */
+    .doc-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+      margin-bottom: 20px;
+      font-size: 11px;
+      color: var(--text-light);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .doc-header .app-name {
+      font-weight: 700;
+      color: var(--primary-hover);
+    }
+
+    .doc-footer {
+      position: absolute;
+      bottom: 15mm;
+      left: 20mm;
+      right: 20mm;
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--text-light);
+    }
+
+    /* Step Titles */
+    h2.step-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-dark);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .step-number {
+      width: 28px;
+      height: 28px;
+      background-color: var(--primary);
+      color: white;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 13px;
+    }
+
+    /* UI Layout representation */
+    .ui-mockup {
+      background-color: #f1f5f9;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      margin: 12px 0 20px 0;
+    }
+
+    .mockup-header {
+      display: flex;
+      justify-content: space-between;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #cbd5e1;
+      margin-bottom: 8px;
+      font-size: 11px;
+      font-weight: bold;
+      color: #475569;
+    }
+
+    .mockup-body {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: 12px;
+    }
+
+    .mockup-sidebar {
+      background-color: #e2e8f0;
+      border-radius: 6px;
+      padding: 8px;
+      font-size: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .mockup-nav-item {
+      padding: 4px 6px;
+      border-radius: 4px;
+      background-color: #cbd5e1;
+      font-weight: 600;
+    }
+
+    .mockup-nav-item.active {
+      background-color: var(--primary);
+      color: white;
+    }
+
+    .mockup-content {
+      background-color: white;
+      border-radius: 6px;
+      padding: 10px;
+      font-size: 10px;
+      border: 1px solid #cbd5e1;
+    }
+
+    /* Lists */
+    .action-list {
+      list-style-type: none;
+      margin-bottom: 16px;
+    }
+
+    .action-list li {
+      position: relative;
+      padding-left: 24px;
+      margin-bottom: 8px;
+      font-size: 13.5px;
+    }
+
+    .action-list li::before {
+      content: "➔";
+      position: absolute;
+      left: 0;
+      color: var(--primary);
+      font-weight: bold;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .card {
+      background-color: #fafbfd;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 16px;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-dark);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .card-desc {
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: bold;
+      text-transform: uppercase;
+      margin-left: 6px;
+    }
+    .badge-primary { background-color: #e0e7ff; color: var(--primary-hover); }
+    .badge-success { background-color: #d1fae5; color: var(--success); }
+    .badge-warning { background-color: #fef3c7; color: var(--warning); }
+    
+  </style>
+</head>
+<body>
+
+  <!-- PAGE 1: INTRODUCTION & STOCK CONFIGURATION -->
+  <div class="page">
+    <div class="header-banner">
+      <h1>CoreG1 Pharmacy Management</h1>
+      <p>Step-by-Step Interactive Operator Guide & User Workflow</p>
+    </div>
+
+    <p style="font-size: 14px; margin-bottom: 20px; line-height: 1.5;">
+      Welcome to the <strong>CoreG1 Pharmacy User Manual</strong>. This guide breaks down the everyday workflow you will follow to manage your medicines catalog, record purchases, issue sales invoices, manage customer credit ledgers, and view reports.
+    </p>
+
+    <!-- STEP 1: LOGIN -->
+    <h2 class="step-title">
+      <div class="step-number">1</div>
+      Logging In & System Initialization
+    </h2>
+    <ul class="action-list">
+      <li>Launch the desktop app from your computer.</li>
+      <li>Enter your credentials in the login page (Default: Username: <code>admin</code> | Password: <code>admin123</code>).</li>
+      <li>On first login, navigate to the <strong>Settings</strong> page to configure your company details (GSTIN, Logo, Pharmacy Name, Invoice Prefixes, and Print Layouts).</li>
+    </ul>
+
+    <div class="ui-mockup">
+      <div class="mockup-header">
+        <span>CoreG1 Pharmacy - Login Screen</span>
+        <span style="color: var(--primary);">Secure Offline Access</span>
+      </div>
+      <div style="padding: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; background-color: white; border-radius: 6px;">
+        <div style="border: 1px solid var(--border); padding: 12px; width: 220px; border-radius: 6px;">
+          <h4 style="font-size: 11px; margin-bottom: 6px; text-align: center;">Sign In to CoreG1</h4>
+          <input type="text" placeholder="Username" style="width: 100%; padding: 4px; font-size: 9px; margin-bottom: 4px; border: 1px solid #cbd5e1; border-radius: 3px;" value="admin" readonly>
+          <input type="password" placeholder="Password" style="width: 100%; padding: 4px; font-size: 9px; margin-bottom: 8px; border: 1px solid #cbd5e1; border-radius: 3px;" value="••••••••" readonly>
+          <button style="width: 100%; background-color: var(--primary); color: white; border: none; padding: 4px; border-radius: 3px; font-size: 9px; font-weight: bold; cursor: pointer;">Login</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 2: CATALOG SETUP -->
+    <h2 class="step-title">
+      <div class="step-number">2</div>
+      Creating the Product Catalogue
+    </h2>
+    <p style="font-size: 13px; margin-bottom: 8px;">
+      Before selling products, they must exist in the Master Product Catalogue.
+    </p>
+    <ul class="action-list">
+      <li>Navigate to <strong>Products</strong> on the left menu and click <strong>Add Product</strong>.</li>
+      <li>Provide the Product Code (or hit Auto-Generate), Name, Manufacturer, Category, and HSN Code.</li>
+      <li>Define the GST rate applicable (e.g. 5%, 12%, 18%) and set a <strong>Reorder Level</strong> to receive automatic low stock alerts.</li>
+    </ul>
+
+    <div class="grid-2" style="margin-top: 8px;">
+      <div class="card">
+        <div class="card-title">🔍 Quick Search</div>
+        <div class="card-desc">Products can be instantly located in the catalogue by searching Name, HSN Code, or Category.</div>
+      </div>
+      <div class="card">
+        <div class="card-title">🚨 Reorder Levels</div>
+        <div class="card-desc">Set alerts for when stocks dip below a threshold, ensuring you purchase new batches in time.</div>
+      </div>
+    </div>
+
+    <div class="doc-footer">
+      <span>CoreG1 Pharmacy User Manual</span>
+      <span>Page 1 of 3</span>
+    </div>
+  </div>
+
+  <!-- PAGE 2: INTAKE & POINT OF SALE (BILLING) -->
+  <div class="page">
+    <div class="doc-header">
+      <span class="app-name">CoreG1 Pharmacy Manual</span>
+      <span>Purchases & Sales Billing</span>
+    </div>
+
+    <!-- STEP 3: STOCK INTAKE -->
+    <h2 class="step-title">
+      <div class="step-number">3</div>
+      Stock Intake & Expiry Entry (Purchases)
+    </h2>
+    <p style="font-size: 13.5px; margin-bottom: 8px;">
+      Use the <strong>Purchases</strong> tab to record incoming inventory batches from suppliers.
+    </p>
+    <ul class="action-list">
+      <li>Click <strong>New Purchase Entry</strong> and select the supplier (or create a new one).</li>
+      <li>Add products, and configure their **Batch Numbers**, **Expiry Dates**, and **Quantities**.</li>
+      <li>Set the <strong>Purchase Rate (Cost)</strong>, **MRP**, and **Selling Rate**. The system calculates profit margins dynamically.</li>
+      <li>Saving the purchase updates the batch inventory database instantly.</li>
+    </ul>
+
+    <!-- STEP 4: SALES & BILLING -->
+    <h2 class="step-title">
+      <div class="step-number">4</div>
+      The Daily Billing Workflow (Sales)
+    </h2>
+    <p style="font-size: 13.5px; margin-bottom: 8px;">
+      This is the core daily workflow. Follow these steps to issue invoices to customers:
+    </p>
+
+    <div class="ui-mockup">
+      <div class="mockup-header">
+        <span>CoreG1 Billing POS Layout</span>
+        <span class="badge badge-success">Active Session</span>
+      </div>
+      <div class="mockup-body">
+        <div class="mockup-sidebar">
+          <div class="mockup-nav-item">Dashboard</div>
+          <div class="mockup-nav-item active">Sales / POS</div>
+          <div class="mockup-nav-item">Purchases</div>
+          <div class="mockup-nav-item">Customers</div>
+        </div>
+        <div class="mockup-content">
+          <div style="border-bottom: 1px solid var(--border); padding-bottom: 4px; margin-bottom: 6px; font-weight: bold; display: flex; justify-content: space-between;">
+            <span>POS Bill #INV-0089</span>
+            <span>Date: Today</span>
+          </div>
+          <table style="width: 100%; font-size: 8px; border-collapse: collapse; margin-bottom: 6px;">
+            <thead>
+              <tr style="background: #f1f5f9;">
+                <th style="text-align: left; padding: 2px;">Item Name</th>
+                <th style="padding: 2px;">Batch</th>
+                <th style="padding: 2px;">Qty</th>
+                <th style="padding: 2px;">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="padding: 2px;">Paracetamol 650</td>
+                <td style="padding: 2px; text-align: center;">B8902</td>
+                <td style="padding: 2px; text-align: center;">2 strips</td>
+                <td style="padding: 2px; text-align: right;">₹60.00</td>
+              </tr>
+              <tr>
+                <td style="padding: 2px;">Amoxicillin 500</td>
+                <td style="padding: 2px; text-align: center;">AM011</td>
+                <td style="padding: 2px; text-align: center;">1 strip</td>
+                <td style="padding: 2px; text-align: right;">₹120.00</td>
+              </tr>
+            </tbody>
+          </table>
+          <div style="border-top: 1px dashed #cbd5e1; padding-top: 4px; text-align: right; font-weight: bold;">
+            Total Amount: ₹180.00 <span style="font-size: 7px; color: var(--text-light); font-weight: normal;">(Incl. GST)</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <ul class="action-list">
+      <li><strong>Add Customer:</strong> Search/Select a customer. For quick sales, select the default **Walk-in Customer**.</li>
+      <li><strong>Select Medicines:</strong> Search by medicine name or scan the barcode. The app automatically fetches the inventory.</li>
+      <li><strong>Select Batch:</strong> If there are multiple batches of a medicine, the system automatically suggests the oldest stock (FIFO) and flags any expired or near-expiry batches in <span style="color: var(--danger); font-weight: bold;">Red</span>.</li>
+      <li><strong>Finalize Payment:</strong> Select the payment mode (**Cash, Card/UPI, or Credit**). For credit, outstanding balance increments.</li>
+      <li><strong>Print Invoice:</strong> Save the invoice. The system prompts to print a Thermal receipt (58mm/80mm) or A4 Invoice, or save it as a PDF.</li>
+    </ul>
+
+    <div class="doc-footer">
+      <span>CoreG1 Pharmacy User Manual</span>
+      <span>Page 2 of 3</span>
+    </div>
+  </div>
+
+  <!-- PAGE 3: CREDIT, LEDGERS & BUSINESS UTILITIES -->
+  <div class="page">
+    <div class="doc-header">
+      <span class="app-name">CoreG1 Pharmacy Manual</span>
+      <span>Ledger Management & Reports</span>
+    </div>
+
+    <!-- STEP 5: LEDGER -->
+    <h2 class="step-title">
+      <div class="step-number">5</div>
+      Customer Credit & Ledger Management
+    </h2>
+    <p style="font-size: 13.5px; margin-bottom: 8px;">
+      For pharmacies doing business on credit, keeping track of outstanding client balances is straightforward:
+    </p>
+    <ul class="action-list">
+      <li>Navigate to the **Customers** menu. Select a customer to view their complete contact details and current outstanding debt.</li>
+      <li>Click <strong>Ledger Statement</strong> to see every invoice (Debit) and payment (Credit) itemized chronologically.</li>
+      <li>When a customer makes a payment, click <strong>Receive Payment</strong>, enter the amount (Cash, Cheque, or UPI), and input any references. The customer's outstanding balance decreases automatically.</li>
+    </ul>
+
+    <div class="ui-mockup" style="margin-bottom: 20px;">
+      <div class="mockup-header">
+        <span>Customer Credit Statement</span>
+        <span class="badge badge-primary">Ledger Sheet</span>
+      </div>
+      <div style="background-color: white; border-radius: 6px; padding: 10px; font-size: 9px;">
+        <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+          <span><strong>Customer Name:</strong> Vighnesh Jadhav</span>
+          <span><strong>Current Balance:</strong> <span style="color: var(--danger); font-weight: bold;">₹2,450.00 Dr</span></span>
+        </div>
+        <table style="width: 100%; border-collapse: collapse; font-size: 8px;">
+          <thead>
+            <tr style="background: #f1f5f9; border-bottom: 1px solid var(--border);">
+              <th style="text-align: left; padding: 2px;">Date</th>
+              <th style="text-align: left; padding: 2px;">Type</th>
+              <th style="text-align: right; padding: 2px;">Debit (+)</th>
+              <th style="text-align: right; padding: 2px;">Credit (-)</th>
+              <th style="text-align: right; padding: 2px;">Balance</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="padding: 2px;">10/08/2026</td>
+              <td style="padding: 2px;">SALE (INV-0078)</td>
+              <td style="padding: 2px; text-align: right; color: var(--danger);">₹3,000.00</td>
+              <td style="padding: 2px; text-align: right;">-</td>
+              <td style="padding: 2px; text-align: right;">₹3,000.00 Dr</td>
+            </tr>
+            <tr>
+              <td style="padding: 2px;">15/08/2026</td>
+              <td style="padding: 2px;">PAYMENT (CASH)</td>
+              <td style="padding: 2px; text-align: right;">-</td>
+              <td style="padding: 2px; text-align: right; color: var(--success);">₹550.00</td>
+              <td style="padding: 2px; text-align: right; font-weight: bold;">₹2,450.00 Dr</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- STEP 6: EXPENSES, ALERTS & BACKUPS -->
+    <h2 class="step-title">
+      <div class="step-number">6</div>
+      Reports & Daily Backups
+    </h2>
+    <ul class="action-list">
+      <li><strong>Reports & Compliance:</strong> Navigate to the <strong>Reports</strong> tab to generate Sales/Purchase metrics. Export summaries for GST (GSTR-1, GSTR-3B) or general ledger spreadsheets directly to Excel for your tax consultant.</li>
+      <li><strong>Stock Expiry & Reorder:</strong> View low-stock and near-expiry tables daily on your <strong>Dashboard</strong> to plan new purchase orders.</li>
+      <li><strong>Automated Backups:</strong> No manual work needed! The system automatically triggers daily database backups to `%APPDATA%/coreg1-desktop/backups/`. Make sure the app is opened daily to let it complete.</li>
+    </ul>
+
+    <div class="grid-2" style="margin-top: 12px;">
+      <div class="card" style="border-left: 4px solid var(--info);">
+        <div class="card-title">💡 Pro-Tip: Expiry Alerts</div>
+        <div class="card-desc">Keep an eye on the dashboard alert panel. The app automatically scans your batches on startup and flashes items expiring in 30 days.</div>
+      </div>
+      <div class="card" style="border-left: 4px solid var(--success);">
+        <div class="card-title">📥 Excel Export</div>
+        <div class="card-desc">Every ledger, report, or transaction history list has an <strong>Export to Excel</strong> button for fast sharing and calculations.</div>
+      </div>
+    </div>
+
+    <div class="doc-footer">
+      <span>CoreG1 Pharmacy User Manual</span>
+      <span>Page 3 of 3</span>
+    </div>
+  </div>
+
+</body>
+</html>

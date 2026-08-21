@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Plus, Search, Eye, Trash2, ShoppingCart, FileText, Download, X, CheckCircle, Truck, DollarSign, CreditCard, Info, Printer, RefreshCw } from 'lucide-react';
+import { Plus, Search, Eye, Trash2, ShoppingCart, FileText, Download, X, CheckCircle, Truck, DollarSign, CreditCard, Info, Printer, RefreshCw, Edit } from 'lucide-react';
 import PaymentEntryModal from '../components/PaymentEntryModal';
 
 export default function SalesList() {
@@ -326,6 +326,14 @@ export default function SalesList() {
                       <Download size={14} />
                       <span>Download PDF</span>
                     </button>
+                    <Link
+                      to={`/sales/edit/${previewData.id}`}
+                      className="btn-secondary py-1.5 px-3 text-xs flex items-center gap-1.5 border-blue-500/20 text-blue-400 hover:bg-blue-500/10 font-semibold"
+                      title="Edit Invoice"
+                    >
+                      <Edit size={14} />
+                      <span>Edit</span>
+                    </Link>
                     <button
                       onClick={() => generateInvoice(previewData.id)}
                       className="btn-secondary py-1.5 px-3 text-xs flex items-center gap-1.5 text-slate-300 hover:bg-white/5 border-white/10"
@@ -489,11 +497,11 @@ export default function SalesList() {
                         {previewData.tax_amount > 0 && (
                           <>
                             <div style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0', fontSize: '9.5px', color: '#555' }}>
-                              <span>CGST (50%)</span>
+                              <span>CGST</span>
                               <span>+₹{(previewData.tax_amount / 2).toFixed(2)}</span>
                             </div>
                             <div style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0', fontSize: '9.5px', color: '#555' }}>
-                              <span>SGST (50%)</span>
+                              <span>SGST</span>
                               <span>+₹{(previewData.tax_amount / 2).toFixed(2)}</span>
                             </div>
                           </>

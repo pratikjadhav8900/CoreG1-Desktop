@@ -4,6 +4,7 @@ const Store = require('electron-store');
 const fs = require('fs');
 const path = require('path');
 const { exportSalesExcel, exportGSTR1Excel, exportGSTR3BExcel, exportHSNSummaryExcel } = require('./excel-export');
+const UpdateService = require('./update-service');
 
 const store = new Store();
 
@@ -256,7 +257,6 @@ function registerIpcHandlers(ipcMain, managers = {}) {
             items: itemsBySale[sale.id] || []
         }));
     });
-
     ipcMain.handle('sales:create', async (event, data) => {
         return transaction(() => {
             // Determine payment tracking fields based on payment_type
@@ -264,6 +264,17 @@ function registerIpcHandlers(ipcMain, managers = {}) {
             const deliveryStatus = data.delivery_status || 'DELIVERED';
             const cashReceivedStatus = paymentType === 'CASH' ? 'RECEIVED' : 'PENDING';
             const cashReceivedDate = paymentType === 'CASH' ? data.sale_date : null;
+
+            // If CREDIT sale, validate credit limit before writing sale
+            if (paymentType === 'CREDIT' && data.customer_id) {
+                const customer = queryOne('SELECT * FROM customers WHERE id = ?', [data.customer_id]);
+                if (customer) {
+                    const newBalance = (customer.current_balance || 0) + data.net_amount;
+                    if (customer.credit_limit > 0 && newBalance > customer.credit_limit) {
+                        throw new Error('Credit limit exceeded');
+                    }
+                }
+            }
 
             // Insert sale
             const saleResult = execute(`
@@ -295,7 +306,124 @@ function registerIpcHandlers(ipcMain, managers = {}) {
         `, [baseQuantity, item.product_id, item.batch_no]);
             });
 
+            // Post to customer ledger and update current balance if CREDIT sale
+            if (paymentType === 'CREDIT' && data.customer_id) {
+                const customer = queryOne('SELECT * FROM customers WHERE id = ?', [data.customer_id]);
+                if (customer) {
+                    const newBalance = (customer.current_balance || 0) + data.net_amount;
+                    execute('UPDATE customers SET current_balance = ? WHERE id = ?', [newBalance, data.customer_id]);
+
+                    const companySettings = queryOne("SELECT value FROM settings WHERE key = 'invoice_prefix'");
+                    const invoicePrefix = (companySettings && companySettings.value) || 'INV';
+                    const invoiceNo = `${invoicePrefix}-${saleId.toString().padStart(6, '0')}`;
+
+                    execute(`
+                        INSERT INTO ledger (customer_id, transaction_date, transaction_type, reference_no, debit, credit, balance, remarks)
+                        VALUES (?, ?, 'SALE', ?, ?, 0, ?, ?)
+                    `, [data.customer_id, data.sale_date, invoiceNo, data.net_amount, newBalance, `Credit sale invoice ${invoiceNo}`]);
+                }
+            }
+
             return { id: saleId, ...data };
+        });
+    });
+
+    ipcMain.handle('sales:update', async (event, id, data) => {
+        return transaction(() => {
+            const oldSale = queryOne('SELECT * FROM sales WHERE id = ?', [id]);
+            if (!oldSale) {
+                throw new Error('Sale not found');
+            }
+
+            const paymentType = data.payment_type || 'CASH';
+            const deliveryStatus = data.delivery_status || 'DELIVERED';
+            const cashReceivedStatus = paymentType === 'CASH' ? 'RECEIVED' : 'PENDING';
+            const cashReceivedDate = paymentType === 'CASH' ? data.sale_date : null;
+
+            // 1. Revert old inventory adjustments
+            const oldItems = query('SELECT * FROM sale_items WHERE sale_id = ?', [id]);
+            oldItems.forEach(item => {
+                execute(`
+          UPDATE inventory 
+          SET quantity = quantity + ? 
+          WHERE product_id = ? AND batch_no = ?
+        `, [item.quantity, item.product_id, item.batch_no]);
+            });
+
+            // 2. Revert old customer credit/ledger if old sale was CREDIT
+            if (oldSale.payment_type === 'CREDIT' && oldSale.customer_id) {
+                const oldCustomer = queryOne('SELECT * FROM customers WHERE id = ?', [oldSale.customer_id]);
+                if (oldCustomer) {
+                    const revertedBalance = (oldCustomer.current_balance || 0) - oldSale.net_amount;
+                    execute('UPDATE customers SET current_balance = ? WHERE id = ?', [revertedBalance, oldSale.customer_id]);
+                }
+                const companySettings = queryOne("SELECT value FROM settings WHERE key = 'invoice_prefix'");
+                const invoicePrefix = (companySettings && companySettings.value) || 'INV';
+                const oldInvoiceNo = `${invoicePrefix}-${oldSale.id.toString().padStart(6, '0')}`;
+                execute('DELETE FROM ledger WHERE customer_id = ? AND reference_no = ?', [oldSale.customer_id, oldInvoiceNo]);
+            }
+
+            // 3. Validate credit limit for the new customer if CREDIT sale
+            if (paymentType === 'CREDIT' && data.customer_id) {
+                const customer = queryOne('SELECT * FROM customers WHERE id = ?', [data.customer_id]);
+                if (customer) {
+                    const newBalance = (customer.current_balance || 0) + data.net_amount;
+                    if (customer.credit_limit > 0 && newBalance > customer.credit_limit) {
+                        throw new Error('Credit limit exceeded');
+                    }
+                }
+            }
+
+            // 4. Update the sales record
+            execute(`
+        UPDATE sales
+        SET customer_id = ?, sale_date = ?, total_amount = ?, discount = ?, tax_amount = ?, net_amount = ?,
+            payment_mode = ?, payment_status = ?, payment_type = ?, delivery_status = ?, cash_received_status = ?, cash_received_date = ?,
+            referred_by = ?, referral_share = ?
+        WHERE id = ?
+      `, [data.customer_id, data.sale_date, data.total_amount, data.discount, data.tax_amount, data.net_amount,
+            data.payment_mode, data.payment_status, paymentType, deliveryStatus, cashReceivedStatus, cashReceivedDate,
+            data.referred_by || null, data.referral_share || 0, id]);
+
+            // 5. Delete old sale items
+            execute('DELETE FROM sale_items WHERE sale_id = ?', [id]);
+
+            // 6. Insert new sale items and apply new inventory deductions
+            data.items.forEach(item => {
+                const conversionFactor = item.selected_unit === item.alternative_unit ? (item.conversion_factor || 1) : 1;
+                const baseQuantity = item.quantity * conversionFactor;
+
+                execute(`
+          INSERT INTO sale_items (sale_id, product_id, batch_no, quantity, rate, discount, tax_rate, amount, unit, conversion_factor)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `, [id, item.product_id, item.batch_no, item.quantity, item.rate, item.discount, item.tax_rate, item.amount, item.selected_unit || item.base_unit || 'PCS', conversionFactor]);
+
+                execute(`
+          UPDATE inventory 
+          SET quantity = MAX(0, quantity - ?) 
+          WHERE product_id = ? AND batch_no = ?
+        `, [baseQuantity, item.product_id, item.batch_no]);
+            });
+
+            // 7. Apply new customer ledger entries and balance updates if CREDIT
+            if (paymentType === 'CREDIT' && data.customer_id) {
+                const customer = queryOne('SELECT * FROM customers WHERE id = ?', [data.customer_id]);
+                if (customer) {
+                    const newBalance = (customer.current_balance || 0) + data.net_amount;
+                    execute('UPDATE customers SET current_balance = ? WHERE id = ?', [newBalance, data.customer_id]);
+
+                    const companySettings = queryOne("SELECT value FROM settings WHERE key = 'invoice_prefix'");
+                    const invoicePrefix = (companySettings && companySettings.value) || 'INV';
+                    const invoiceNo = `${invoicePrefix}-${id.toString().padStart(6, '0')}`;
+
+                    execute(`
+                        INSERT INTO ledger (customer_id, transaction_date, transaction_type, reference_no, debit, credit, balance, remarks)
+                        VALUES (?, ?, 'SALE', ?, ?, 0, ?, ?)
+                    `, [data.customer_id, data.sale_date, invoiceNo, data.net_amount, newBalance, `Credit sale invoice ${invoiceNo} (Updated)`]);
+                }
+            }
+
+            return { id, ...data };
         });
     });
 
@@ -363,6 +491,23 @@ function registerIpcHandlers(ipcMain, managers = {}) {
     // Payment Entries
     ipcMain.handle('sales:createPaymentEntry', async (event, data) => {
         return transaction(() => {
+            // Get sale net amount and current paid total to check for overpayment
+            const sale = queryOne('SELECT * FROM sales WHERE id = ?', [data.sale_id]);
+            if (!sale) {
+                throw new Error('Sale invoice not found');
+            }
+
+            const alreadyPaid = queryOne(`
+        SELECT COALESCE(SUM(amount), 0) as total
+        FROM payment_entries
+        WHERE sale_id = ?
+      `, [data.sale_id]);
+
+            const outstanding = sale.net_amount - alreadyPaid.total;
+            if (data.amount > outstanding) {
+                throw new Error(`Payment amount (₹${data.amount}) exceeds outstanding invoice balance (₹${outstanding.toFixed(2)})`);
+            }
+
             // Insert payment entry
             const result = execute(`
         INSERT INTO payment_entries (sale_id, entry_type, amount, entry_date, cheque_no, cheque_date, bank_name, remarks)
@@ -370,15 +515,12 @@ function registerIpcHandlers(ipcMain, managers = {}) {
       `, [data.sale_id, data.entry_type, data.amount, data.entry_date,
             data.cheque_no || null, data.cheque_date || null, data.bank_name || null, data.remarks || null]);
 
-            // Get total paid amount for this sale
+            // Get total paid amount for this sale (including the new entry)
             const totalPaid = queryOne(`
         SELECT COALESCE(SUM(amount), 0) as total
         FROM payment_entries
         WHERE sale_id = ?
       `, [data.sale_id]);
-
-            // Get sale net amount
-            const sale = queryOne('SELECT net_amount FROM sales WHERE id = ?', [data.sale_id]);
 
             // Update cash_received_status if fully paid
             if (totalPaid.total >= sale.net_amount) {
@@ -387,6 +529,25 @@ function registerIpcHandlers(ipcMain, managers = {}) {
           SET cash_received_status = 'RECEIVED', cash_received_date = ?
           WHERE id = ?
         `, [data.entry_date, data.sale_id]);
+            }
+
+            // Post to customer ledger and update balance if CREDIT sale and customer exists
+            if (sale && sale.customer_id) {
+                const customer = queryOne('SELECT * FROM customers WHERE id = ?', [sale.customer_id]);
+                if (customer) {
+                    const newBalance = (customer.current_balance || 0) - data.amount;
+                    execute('UPDATE customers SET current_balance = ? WHERE id = ?', [newBalance, sale.customer_id]);
+
+                    const companySettings = queryOne("SELECT value FROM settings WHERE key = 'invoice_prefix'");
+                    const invoicePrefix = (companySettings && companySettings.value) || 'INV';
+                    const invoiceNo = `${invoicePrefix}-${sale.id.toString().padStart(6, '0')}`;
+                    const referenceNo = `PAY-${invoiceNo}`;
+
+                    execute(`
+                        INSERT INTO ledger (customer_id, transaction_date, transaction_type, reference_no, debit, credit, balance, remarks)
+                        VALUES (?, ?, 'PAYMENT', ?, 0, ?, ?, ?)
+                    `, [sale.customer_id, data.entry_date, referenceNo, data.amount, newBalance, data.remarks || `Payment against invoice ${invoiceNo}`]);
+                }
             }
 
             return { id: result.lastInsertRowid, ...data };
@@ -412,6 +573,22 @@ function registerIpcHandlers(ipcMain, managers = {}) {
           WHERE product_id = ? AND batch_no = ?
         `, [item.quantity, item.product_id, item.batch_no]);
             });
+
+            // Revert customer balance & delete ledger entries if CREDIT sale
+            const sale = queryOne('SELECT * FROM sales WHERE id = ?', [id]);
+            if (sale && sale.payment_type === 'CREDIT' && sale.customer_id) {
+                const customer = queryOne('SELECT * FROM customers WHERE id = ?', [sale.customer_id]);
+                if (customer) {
+                    const newBalance = (customer.current_balance || 0) - sale.net_amount;
+                    execute('UPDATE customers SET current_balance = ? WHERE id = ?', [newBalance, sale.customer_id]);
+                }
+                const companySettings = queryOne("SELECT value FROM settings WHERE key = 'invoice_prefix'");
+                const invoicePrefix = (companySettings && companySettings.value) || 'INV';
+                const invoiceNo = `${invoicePrefix}-${sale.id.toString().padStart(6, '0')}`;
+                // Delete related ledger entries for this invoice
+                execute('DELETE FROM ledger WHERE customer_id = ? AND (reference_no = ? OR reference_no = ?)', [sale.customer_id, invoiceNo, `PAY-${invoiceNo}`]);
+            }
+
             execute('DELETE FROM sale_items WHERE sale_id = ?', [id]);
             execute('DELETE FROM sales WHERE id = ?', [id]);
             return { success: true };
@@ -675,8 +852,8 @@ function registerIpcHandlers(ipcMain, managers = {}) {
             // CGST/SGST split (intra-state: 50/50 of tax_amount — consistent with all reports/billing UI)
             const purCgst = (purchase.tax_amount || 0) / 2;
             const purSgst = (purchase.tax_amount || 0) / 2;
-            const purCgstRow = purchase.tax_amount > 0 ? `<div class="totals-row gst-line"><span>CGST (50%)</span><span>+&#8377;${purCgst.toFixed(2)}</span></div>` : '';
-            const purSgstRow = purchase.tax_amount > 0 ? `<div class="totals-row gst-line"><span>SGST (50%)</span><span>+&#8377;${purSgst.toFixed(2)}</span></div>` : '';
+            const purCgstRow = purchase.tax_amount > 0 ? `<div class="totals-row gst-line"><span>CGST</span><span>+&#8377;${purCgst.toFixed(2)}</span></div>` : '';
+            const purSgstRow = purchase.tax_amount > 0 ? `<div class="totals-row gst-line"><span>SGST</span><span>+&#8377;${purSgst.toFixed(2)}</span></div>` : '';
             html = html.replace('{{CGST_ROW}}', purCgstRow);
             html = html.replace('{{SGST_ROW}}', purSgstRow);
 
@@ -2638,6 +2815,10 @@ function registerIpcHandlers(ipcMain, managers = {}) {
         return app.getVersion();
     });
 
+    ipcMain.handle('app:isPackaged', async () => {
+        return app.isPackaged;
+    });
+
     ipcMain.handle('app:quit', async () => {
         app.quit();
     });
@@ -2744,8 +2925,8 @@ function registerIpcHandlers(ipcMain, managers = {}) {
             // CGST/SGST split (intra-state: 50/50 of tax_amount — consistent with all reports/billing UI)
             const genCgst = (sale.tax_amount || 0) / 2;
             const genSgst = (sale.tax_amount || 0) / 2;
-            const genCgstRow = sale.tax_amount > 0 ? `<div class="totals-row gst-line"><span>CGST (50%)</span><span>+&#8377;${genCgst.toFixed(2)}</span></div>` : '';
-            const genSgstRow = sale.tax_amount > 0 ? `<div class="totals-row gst-line"><span>SGST (50%)</span><span>+&#8377;${genSgst.toFixed(2)}</span></div>` : '';
+            const genCgstRow = sale.tax_amount > 0 ? `<div class="totals-row gst-line"><span>CGST</span><span>+&#8377;${genCgst.toFixed(2)}</span></div>` : '';
+            const genSgstRow = sale.tax_amount > 0 ? `<div class="totals-row gst-line"><span>SGST</span><span>+&#8377;${genSgst.toFixed(2)}</span></div>` : '';
             html = html.replace('{{CGST_ROW}}', genCgstRow);
             html = html.replace('{{SGST_ROW}}', genSgstRow);
 
@@ -2870,8 +3051,8 @@ function registerIpcHandlers(ipcMain, managers = {}) {
             // CGST/SGST split (intra-state: 50/50 of tax_amount — consistent with all reports/billing UI)
             const dlCgst = (sale.tax_amount || 0) / 2;
             const dlSgst = (sale.tax_amount || 0) / 2;
-            const dlCgstRow = sale.tax_amount > 0 ? `<div class="totals-row gst-line"><span>CGST (50%)</span><span>+&#8377;${dlCgst.toFixed(2)}</span></div>` : '';
-            const dlSgstRow = sale.tax_amount > 0 ? `<div class="totals-row gst-line"><span>SGST (50%)</span><span>+&#8377;${dlSgst.toFixed(2)}</span></div>` : '';
+            const dlCgstRow = sale.tax_amount > 0 ? `<div class="totals-row gst-line"><span>CGST</span><span>+&#8377;${dlCgst.toFixed(2)}</span></div>` : '';
+            const dlSgstRow = sale.tax_amount > 0 ? `<div class="totals-row gst-line"><span>SGST</span><span>+&#8377;${dlSgst.toFixed(2)}</span></div>` : '';
             html = html.replace('{{CGST_ROW}}', dlCgstRow);
             html = html.replace('{{SGST_ROW}}', dlSgstRow);
 
@@ -3082,6 +3263,48 @@ function registerIpcHandlers(ipcMain, managers = {}) {
             return { success: true };
         });
     }
+
+    // ============ Update Operations ============
+    ipcMain.handle('update:check', async () => {
+        try {
+            const info = await UpdateService.checkForUpdates();
+            return { success: true, ...info };
+        } catch (error) {
+            return { success: false, error: error.message };
+        }
+    });
+
+    ipcMain.handle('update:download', async (event, downloadUrl) => {
+        try {
+            return await UpdateService.downloadUpdate(downloadUrl);
+        } catch (error) {
+            return { success: false, error: error.message };
+        }
+    });
+
+    ipcMain.handle('update:cancel', async () => {
+        try {
+            return UpdateService.cancelDownload();
+        } catch (error) {
+            return { success: false, error: error.message };
+        }
+    });
+
+    ipcMain.handle('update:install', async (event, installerPath) => {
+        try {
+            return UpdateService.installAndRestart(installerPath);
+        } catch (error) {
+            return { success: false, error: error.message };
+        }
+    });
+
+    ipcMain.handle('update:getStatus', async () => {
+        try {
+            return UpdateService.getStatus();
+        } catch (error) {
+            return { success: false, error: error.message };
+        }
+    });
 
     console.log('✓ IPC handlers registered');
 }

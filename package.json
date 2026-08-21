@@ -1,6 +1,6 @@
 {
   "name": "coreg1-desktop",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "CoreG1 - Modern Inventory Management System",
   "main": "main/main.js",
   "author": "CoreG1",
@@ -53,6 +53,11 @@
     "productName": "CoreG1",
     "directories": {
       "output": "dist-installer"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "pratikjadhav8900",
+      "repo": "CoreG1-Desktop"
     },
     "files": [
       "main/**/*",

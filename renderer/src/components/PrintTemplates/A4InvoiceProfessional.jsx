@@ -148,11 +148,11 @@ export default function A4InvoiceProfessional({ invoice, settings }) {
           {invoice.tax_amount > 0 && (
             <>
               <div className="total-row gst-line">
-                <span>CGST (50%):</span>
+                <span>CGST:</span>
                 <span>+₹{(invoice.tax_amount / 2).toFixed(2)}</span>
               </div>
               <div className="total-row gst-line">
-                <span>SGST (50%):</span>
+                <span>SGST:</span>
                 <span>+₹{(invoice.tax_amount / 2).toFixed(2)}</span>
               </div>
             </>
