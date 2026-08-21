@@ -57,7 +57,7 @@
     "publish": {
       "provider": "github",
       "owner": "pratikjadhav8900",
-      "repo": "CoreG1-Desktop"
+      "repo": "CoreG1-Releases"
     },
     "files": [
       "main/**/*",
